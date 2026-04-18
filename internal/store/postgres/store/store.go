@@ -1,0 +1,253 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/MrSametBurgazoglu/enterprise/client"
+	"github.com/MrSametBurgazoglu/tracer/models"
+	"github.com/google/uuid"
+)
+
+type SpanModel interface {
+	GetID() uuid.UUID
+	GetTraceID() string
+	GetSpanID() string
+	GetParentSpanID() *string
+	GetOperation() string
+	GetSpanType() models.SpanType
+	GetStartTime() time.Time
+	GetDurationNs() int
+	GetTags() map[string]any
+	GetLogs() map[string]any
+	GetExtra() map[string]any
+	GetProcessID() uuid.UUID
+	GetCreatedAt() time.Time
+}
+
+type ProcessModel interface {
+	GetID() uuid.UUID
+	GetServiceName() string
+	GetHost() string
+	GetProcessType() models.ProcessType
+	GetTags() map[string]any
+	GetExtra() map[string]any
+	GetCreatedAt() time.Time
+}
+
+type Store interface {
+	GetClient() client.DatabaseClient
+	Exit()
+
+	GetSpansByTraceID(ctx context.Context, traceID string) ([]SpanModel, error)
+	ListTraceIDs(ctx context.Context, serviceName, operationName, spanType string, startTime, endTime string, pageSize, offset int) ([]string, error)
+	GetSpanBySpanID(ctx context.Context, spanID string) (SpanModel, error)
+	ListSpans(ctx context.Context, serviceName, spanType, operation string, pageSize, offset int) ([]SpanModel, error)
+	GetProcessByID(ctx context.Context, processID uuid.UUID) (ProcessModel, error)
+	GetProcessByServiceName(ctx context.Context, serviceName string) (ProcessModel, error)
+	ListProcesses(ctx context.Context, pageSize, offset int) ([]ProcessModel, error)
+}
+
+type store struct {
+	client models.IDatabase
+}
+
+func NewStore(dbURL string) (Store, error) {
+	db, err := models.NewDB(&models.Options{Url: dbURL})
+	if err != nil {
+		return nil, fmt.Errorf("unable to create connection pool: %w", err)
+	}
+
+	return &store{
+		client: db,
+	}, nil
+}
+
+func (s *store) GetClient() client.DatabaseClient {
+	return s.client
+}
+
+func (s *store) Exit() {
+	s.client.Exit()
+}
+
+var _ Store = (*store)(nil)
+
+func (s *store) GetSpansByTraceID(ctx context.Context, traceID string) ([]SpanModel, error) {
+	spanList := models.NewspanList(ctx, s.client)
+	spanList.Where(spanList.IsTraceIDEqual(traceID))
+	if err := spanList.List(); err != nil {
+		if errors.Is(err, client.NotFoundError) {
+			return []SpanModel{}, nil
+		}
+		return nil, err
+	}
+
+	result := make([]SpanModel, len(spanList.Items))
+	for i, item := range spanList.Items {
+		result[i] = item
+	}
+	return result, nil
+}
+
+func (s *store) ListTraceIDs(ctx context.Context, serviceName, operationName, spanType string, startTime, endTime string, pageSize, offset int) ([]string, error) {
+	spanList := models.NewspanList(ctx, s.client)
+
+	hasFilter := false
+
+	if serviceName != "" {
+		hasFilter = true
+		processList := models.NewprocessList(ctx, s.client)
+		processList.Where(processList.IsServiceNameEqual(serviceName))
+		if err := processList.List(); err != nil {
+			if !errors.Is(err, client.NotFoundError) {
+				return nil, err
+			}
+		}
+		if len(processList.Items) > 0 {
+			spanList.Where(spanList.IsProcessIDEqual(processList.Items[0].GetID()))
+		}
+	}
+
+	if operationName != "" {
+		hasFilter = true
+		spanList.Where(spanList.IsOperationEqual(operationName))
+	}
+
+	if spanType != "" {
+		hasFilter = true
+		spanList.Where(spanList.IsSpanTypeEqual(models.SpanType(spanType)))
+	}
+
+	if !hasFilter {
+		spanList.Where(spanList.IsTraceIDNotEqual(""))
+	}
+
+	spanList.Paging(offset, pageSize)
+	spanList.OrderDesc("start_time")
+
+	if err := spanList.List(); err != nil {
+		if errors.Is(err, client.NotFoundError) {
+			return []string{}, nil
+		}
+		return nil, err
+	}
+
+	traceIDSet := make(map[string]bool)
+	for _, span := range spanList.Items {
+		traceIDSet[span.GetTraceID()] = true
+	}
+
+	traceIDs := make([]string, 0, len(traceIDSet))
+	for traceID := range traceIDSet {
+		traceIDs = append(traceIDs, traceID)
+	}
+
+	return traceIDs, nil
+}
+
+func (s *store) GetSpanBySpanID(ctx context.Context, spanID string) (SpanModel, error) {
+	span := models.Newspan(ctx, s.client)
+	span.Where(span.IsSpanIDEqual(spanID))
+	if err := span.Get(); err != nil {
+		return nil, err
+	}
+	return span, nil
+}
+
+func (s *store) GetProcessByID(ctx context.Context, processID uuid.UUID) (ProcessModel, error) {
+	process := models.Newprocess(ctx, s.client)
+	process.Where(process.IsIDEqual(processID))
+	if err := process.Get(); err != nil {
+		return nil, err
+	}
+	return process, nil
+}
+
+func (s *store) GetProcessByServiceName(ctx context.Context, serviceName string) (ProcessModel, error) {
+	processList := models.NewprocessList(ctx, s.client)
+	processList.Where(processList.IsServiceNameEqual(serviceName))
+	if err := processList.List(); err != nil {
+		if errors.Is(err, client.NotFoundError) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	if len(processList.Items) > 0 {
+		return processList.Items[0], nil
+	}
+	return nil, nil
+}
+
+func (s *store) ListProcesses(ctx context.Context, pageSize, offset int) ([]ProcessModel, error) {
+	processList := models.NewprocessList(ctx, s.client)
+	processList.Where(processList.IsServiceNameNotEqual("____never_match____"))
+	processList.ORWhere(processList.IsServiceNameEqual(""))
+	processList.Paging(offset, pageSize)
+	processList.OrderDesc("created_at")
+
+	if err := processList.List(); err != nil {
+		if errors.Is(err, client.NotFoundError) {
+			return []ProcessModel{}, nil
+		}
+		return nil, err
+	}
+
+	result := make([]ProcessModel, len(processList.Items))
+	for i, item := range processList.Items {
+		result[i] = item
+	}
+	return result, nil
+}
+
+func (s *store) ListSpans(ctx context.Context, serviceName, spanType, operation string, pageSize, offset int) ([]SpanModel, error) {
+	spanList := models.NewspanList(ctx, s.client)
+
+	hasFilter := false
+
+	if serviceName != "" {
+		hasFilter = true
+		processList := models.NewprocessList(ctx, s.client)
+		processList.Where(processList.IsServiceNameEqual(serviceName))
+		if err := processList.List(); err != nil {
+			if !errors.Is(err, client.NotFoundError) {
+				return nil, err
+			}
+		}
+		if len(processList.Items) > 0 {
+			spanList.Where(spanList.IsProcessIDEqual(processList.Items[0].GetID()))
+		}
+	}
+
+	if spanType != "" {
+		hasFilter = true
+		spanList.Where(spanList.IsSpanTypeEqual(models.SpanType(spanType)))
+	}
+
+	if operation != "" {
+		hasFilter = true
+		spanList.Where(spanList.IsOperationEqual(operation))
+	}
+
+	if !hasFilter {
+		spanList.Where(spanList.IsTraceIDNotEqual(""))
+	}
+
+	spanList.Paging(offset, pageSize)
+	spanList.OrderDesc("start_time")
+
+	if err := spanList.List(); err != nil {
+		if errors.Is(err, client.NotFoundError) {
+			return []SpanModel{}, nil
+		}
+		return nil, err
+	}
+
+	result := make([]SpanModel, len(spanList.Items))
+	for i, item := range spanList.Items {
+		result[i] = item
+	}
+	return result, nil
+}

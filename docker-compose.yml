@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: tracer
+      POSTGRES_PASSWORD: tracer
+      POSTGRES_DB: tracer
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tracer"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+      - "4317:4317"
+    environment:
+      SERVICE_NAME: tracer
+      POSTGRES_SERVER: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: tracer
+      POSTGRES_PASSWORD: tracer
+      POSTGRES_DB: tracer
+      GRPC_PORT: "4317"
+      HTTP_PORT: ":8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_URL: http://localhost:8080
+      VITE_PROXY_URL: http://server:8080
+    depends_on:
+      - server
+
+volumes:
+  pgdata:

@@ -1,0 +1,65 @@
+syntax = "proto3";
+package tracer.v1;
+option go_package = "github.com/MrSametBurgazoglu/tracer/gen/tracerv1";
+
+import "common.proto";
+import "google/protobuf/timestamp.proto";
+
+message GetTraceRequest {
+  string trace_id = 1;
+}
+
+message GetTraceResponse {
+  repeated Span spans = 1;
+  Process process = 2;
+}
+
+message ListTracesRequest {
+  string service_name = 1;
+  google.protobuf.Timestamp start_time = 2;
+  google.protobuf.Timestamp end_time = 3;
+  string operation_name = 4;
+  SpanType type = 5;
+  int32 page_size = 6;
+  string page_token = 7;
+}
+
+message ListTracesResponse {
+  repeated string trace_ids = 1;
+  string next_page_token = 2;
+}
+
+message GetSpanRequest {
+  string span_id = 1;
+}
+
+message GetSpanResponse {
+  Span span = 1;
+  Process process = 2;
+}
+
+message ListProcessesRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListProcessesResponse {
+  repeated Process processes = 1;
+  string next_page_token = 2;
+}
+
+message GetProcessRequest {
+  string process_id = 1;
+}
+
+message GetProcessResponse {
+  Process process = 1;
+}
+
+service QueryService {
+  rpc GetTrace(GetTraceRequest) returns (GetTraceResponse);
+  rpc ListTraces(ListTracesRequest) returns (ListTracesResponse);
+  rpc GetSpan(GetSpanRequest) returns (GetSpanResponse);
+  rpc ListProcesses(ListProcessesRequest) returns (ListProcessesResponse);
+  rpc GetProcess(GetProcessRequest) returns (GetProcessResponse);
+}

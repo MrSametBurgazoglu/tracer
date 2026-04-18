@@ -1,0 +1,17 @@
+/gen/
+/models/
+basic
+cmd/cmd
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+*.prof
+.env
+vendor/
+.idea/
+.vscode/
+web/test-results/

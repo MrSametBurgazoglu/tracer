@@ -1,0 +1,27 @@
+syntax = "proto3";
+package tracer.v1;
+option go_package = "github.com/MrSametBurgazoglu/tracer/gen/tracerv1";
+
+import "common.proto";
+
+message ReportSpansRequest {
+  Process process = 1;
+  repeated Span spans = 2;
+}
+
+message ReportSpansResponse {
+  int32 accepted_count = 1;
+}
+
+message RegisterProcessRequest {
+  Process process = 1;
+}
+
+message RegisterProcessResponse {
+  string process_id = 1;
+}
+
+service IngestService {
+  rpc ReportSpans(ReportSpansRequest) returns (ReportSpansResponse);
+  rpc RegisterProcess(RegisterProcessRequest) returns (RegisterProcessResponse);
+}
