@@ -36,12 +36,11 @@ export function formatDurationShort(ns: number): string {
  */
 export function formatTime(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleTimeString(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
+  const h = String(d.getHours()).padStart(2, "0");
+  const m = String(d.getMinutes()).padStart(2, "0");
+  const s = String(d.getSeconds()).padStart(2, "0");
+  const ms = String(d.getMilliseconds()).padStart(3, "0");
+  return `${h}:${m}:${s}.${ms}`;
 }
 
 /**
@@ -76,6 +75,11 @@ export function formatRelativeTime(iso: string): string {
   }
   const days = Math.floor(diff / 86_400_000);
   return `${days}d ago`;
+}
+
+export function getProcessDisplayName(process?: { name?: string; service_name: string }): string {
+  if (!process) return "—";
+  return process.name || process.service_name || "—";
 }
 
 /**

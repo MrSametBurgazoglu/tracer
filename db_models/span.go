@@ -18,6 +18,7 @@ func Span() *models.Table {
 			models.StringField("SpanID"),
 			models.StringField("ParentSpanID").SetNillable(),
 			models.StringField("Operation"),
+			models.StringField("Name").SetNillable(),
 			models.EnumField("SpanType", []string{"internal", "database", "internal-service", "middleware", "external-service"}),
 			models.TimeField("StartTime"),
 			models.IntField("DurationNs"),

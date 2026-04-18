@@ -13,6 +13,7 @@ type Config struct {
 	ServerAddr    string
 	APIKey        string
 	ServiceName   string
+	Name          string
 	Host          string
 	ProcessType   ProcessType
 	BatchSize     int
@@ -37,6 +38,7 @@ func NewEndpointConfig(serviceName, url, method string) *Config {
 	c := DefaultConfig()
 	c.ProcessType = ProcessTypeEndpoint
 	c.ServiceName = serviceName
+	c.Name = method + " " + url
 	c.Tags = map[string]string{
 		"endpoint.url":    url,
 		"endpoint.method": method,
@@ -48,5 +50,6 @@ func NewInternalConfig(serviceName string) *Config {
 	c := DefaultConfig()
 	c.ProcessType = ProcessTypeInternal
 	c.ServiceName = serviceName
+	c.Name = serviceName
 	return c
 }

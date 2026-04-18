@@ -34,6 +34,7 @@ message Span {
   map<string, string> tags = 8;
   repeated LogEntry logs = 9;
   string extra = 10;  // arbitrary JSON string
+  string name = 11;
 }
 
 message Process {
@@ -43,4 +44,5 @@ message Process {
   ProcessType type = 4;
   map<string, string> tags = 5;
   string extra = 6;  // arbitrary JSON string
+  string name = 7;
 }

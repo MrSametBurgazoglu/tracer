@@ -3,6 +3,7 @@ export interface Span {
   span_id: string;
   parent_span_id: string;
   operation: string;
+  name: string;
   type: string;
   start_time: string;
   duration_ns: number;
@@ -26,6 +27,7 @@ export interface Trace {
 export interface Process {
   id: string;
   service_name: string;
+  name: string;
   host: string;
   type: string;
   tags: Record<string, string>;

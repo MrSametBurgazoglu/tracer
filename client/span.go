@@ -31,6 +31,7 @@ type Span struct {
 	spanID       string
 	parentSpanID string
 	operation    string
+	name         string
 	startTime    time.Time
 	duration     time.Duration
 	tags         map[string]string
@@ -47,6 +48,7 @@ func newChildSpan(parent *Span, spanType SpanType, operation string) *Span {
 		spanID:       uuid.New().String(),
 		parentSpanID: parent.spanID,
 		operation:    operation,
+		name:         operation,
 		startTime:    time.Now(),
 		spanType:     spanType,
 		tags:         make(map[string]string),
@@ -59,6 +61,7 @@ func (s *Span) TraceID() string          { return s.traceID }
 func (s *Span) SpanID() string           { return s.spanID }
 func (s *Span) ParentSpanID() string     { return s.parentSpanID }
 func (s *Span) Operation() string        { return s.operation }
+func (s *Span) Name() string             { return s.name }
 func (s *Span) Type() SpanType           { return s.spanType }
 func (s *Span) Tags() map[string]string  { return s.tags }
 func (s *Span) Logs() []LogEntry         { return s.logs }
@@ -80,6 +83,11 @@ func (s *Span) AddLog(message string, fields map[string]string) *Span {
 
 func (s *Span) SetExtra(data map[string]interface{}) *Span {
 	s.extra = data
+	return s
+}
+
+func (s *Span) SetName(name string) *Span {
+	s.name = name
 	return s
 }
 
@@ -146,6 +154,7 @@ func (s *Span) ToProto() *tracerv1.Span {
 		SpanId:       s.spanID,
 		ParentSpanId: s.parentSpanID,
 		Operation:    s.operation,
+		Name:         s.name,
 		StartTime:    timestamppb.New(s.startTime),
 		DurationNs:   s.duration.Nanoseconds(),
 		Tags:         s.tags,

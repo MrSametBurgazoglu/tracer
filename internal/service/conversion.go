@@ -13,6 +13,7 @@ func convertSpanToDTO(spanModel postgresStore.SpanModel, processModel postgresSt
 		TraceID:    spanModel.GetTraceID(),
 		SpanID:     spanModel.GetSpanID(),
 		Operation:  spanModel.GetOperation(),
+		Name:       derefStrDefault(spanModel.GetName(), spanModel.GetOperation()),
 		Type:       string(spanModel.GetSpanType()),
 		StartTime:  spanModel.GetStartTime().Format("2006-01-02T15:04:05.999999999Z07:00"),
 		DurationNs: int64(spanModel.GetDurationNs()),
@@ -52,9 +53,24 @@ func convertSpanToDTO(spanModel postgresStore.SpanModel, processModel postgresSt
 }
 
 func convertProcessToDTO(processModel postgresStore.ProcessModel) *models.Process {
+	name := derefStr(processModel.GetName())
+	if name == "" {
+		tags := processModel.GetTags()
+		if method, ok := tags["endpoint.method"].(string); ok {
+			if url, ok := tags["endpoint.url"].(string); ok {
+				name = method + " " + url
+			} else {
+				name = processModel.GetServiceName()
+			}
+		} else {
+			name = processModel.GetServiceName()
+		}
+	}
+
 	process := &models.Process{
 		ID:          processModel.GetID().String(),
 		ServiceName: processModel.GetServiceName(),
+		Name:        name,
 		Host:        processModel.GetHost(),
 		Type:        string(processModel.GetProcessType()),
 		CreatedAt:   processModel.GetCreatedAt().Format("2006-01-02T15:04:05.999999999Z07:00"),
@@ -99,4 +115,18 @@ func convertLogsToDTO(logs map[string]any) []models.LogEntry {
 		}
 	}
 	return entries
+}
+
+func derefStr(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+func derefStrDefault(s *string, fallback string) string {
+	if s != nil && *s != "" {
+		return *s
+	}
+	return fallback
 }

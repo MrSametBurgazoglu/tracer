@@ -17,6 +17,7 @@ type SpanModel interface {
 	GetSpanID() string
 	GetParentSpanID() *string
 	GetOperation() string
+	GetName() *string
 	GetSpanType() models.SpanType
 	GetStartTime() time.Time
 	GetDurationNs() int
@@ -30,6 +31,7 @@ type SpanModel interface {
 type ProcessModel interface {
 	GetID() uuid.UUID
 	GetServiceName() string
+	GetName() *string
 	GetHost() string
 	GetProcessType() models.ProcessType
 	GetTags() map[string]any

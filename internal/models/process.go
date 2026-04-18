@@ -13,6 +13,7 @@ func (r ListProcessesRequest) Validate() error {
 type Process struct {
 	ID          string            `json:"id"`
 	ServiceName string            `json:"service_name"`
+	Name        string            `json:"name"`
 	Host        string            `json:"host"`
 	Type        string            `json:"type"`
 	Tags        map[string]string `json:"tags"`

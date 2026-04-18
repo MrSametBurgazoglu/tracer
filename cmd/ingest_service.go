@@ -43,6 +43,11 @@ func (s *IngestService) ReportSpans(ctx context.Context, req *tracerv1.ReportSpa
 			span.SetParentSpanIDValue(protoSpan.ParentSpanId)
 		}
 		span.SetOperation(protoSpan.Operation)
+		if protoSpan.Name != "" {
+			span.SetName(strPtr(protoSpan.Name))
+		} else {
+			span.SetName(strPtr(protoSpan.Operation))
+		}
 		span.SetSpanType(models.SpanType(spanTypeToString(protoSpan.Type)))
 		if protoSpan.StartTime != nil {
 			span.SetStartTime(protoSpan.StartTime.AsTime())
@@ -106,6 +111,19 @@ func (s *IngestService) RegisterProcess(ctx context.Context, req *tracerv1.Regis
 	process.SetHost(protoProcess.Host)
 	process.SetProcessType(models.ProcessType(processTypeToString(protoProcess.Type)))
 	process.SetUpdatedAt(time.Now())
+
+	if protoProcess.Name != "" {
+		process.SetName(strPtr(protoProcess.Name))
+	} else if method, ok := protoProcess.Tags["endpoint.method"]; ok {
+		if url, ok := protoProcess.Tags["endpoint.url"]; ok {
+			process.SetName(strPtr(method + " " + url))
+		} else {
+			process.SetName(strPtr(protoProcess.ServiceName))
+		}
+	} else {
+		process.SetName(strPtr(protoProcess.ServiceName))
+	}
+
 	if len(protoProcess.Tags) > 0 {
 		tags := make(map[string]any)
 		for k, v := range protoProcess.Tags {
@@ -156,6 +174,19 @@ func (s *IngestService) ensureProcess(ctx context.Context, protoProcess *tracerv
 	process.SetHost(protoProcess.Host)
 	process.SetProcessType(models.ProcessType(processTypeToString(protoProcess.Type)))
 	process.SetUpdatedAt(time.Now())
+
+	if protoProcess.Name != "" {
+		process.SetName(strPtr(protoProcess.Name))
+	} else if method, ok := protoProcess.Tags["endpoint.method"]; ok {
+		if url, ok := protoProcess.Tags["endpoint.url"]; ok {
+			process.SetName(strPtr(method + " " + url))
+		} else {
+			process.SetName(strPtr(protoProcess.ServiceName))
+		}
+	} else {
+		process.SetName(strPtr(protoProcess.ServiceName))
+	}
+
 	if len(protoProcess.Tags) > 0 {
 		tags := make(map[string]any)
 		for k, v := range protoProcess.Tags {
@@ -213,3 +244,5 @@ func processTypeToString(t tracerv1.ProcessType) string {
 		return "internal"
 	}
 }
+
+func strPtr(s string) *string { return &s }

@@ -82,6 +82,7 @@ func (t *Tracer) newSpan(spanType SpanType, operation string) *Span {
 		traceID:   t.traceID,
 		spanID:    uuid.New().String(),
 		operation: operation,
+		name:      operation,
 		startTime: time.Now(),
 		spanType:  spanType,
 		tags:      make(map[string]string),

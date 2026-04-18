@@ -66,6 +66,7 @@ func (s *QueryService) GetTrace(ctx context.Context, req *tracerv1.GetTraceReque
 			TraceId:    spanModel.GetTraceID(),
 			SpanId:     spanModel.GetSpanID(),
 			Operation:  spanModel.GetOperation(),
+			Name:       derefStrDefault(spanModel.GetName(), spanModel.GetOperation()),
 			Type:       protoSpanType(spanModel.GetSpanType()),
 			StartTime:  timestamppb.New(spanModel.GetStartTime()),
 			DurationNs: int64(spanModel.GetDurationNs()),
@@ -225,6 +226,7 @@ func (s *QueryService) GetSpan(ctx context.Context, req *tracerv1.GetSpanRequest
 		TraceId:    span.GetTraceID(),
 		SpanId:     span.GetSpanID(),
 		Operation:  span.GetOperation(),
+		Name:       derefStrDefault(span.GetName(), span.GetOperation()),
 		Type:       protoSpanType(span.GetSpanType()),
 		StartTime:  timestamppb.New(span.GetStartTime()),
 		DurationNs: int64(span.GetDurationNs()),
@@ -424,6 +426,20 @@ func decodePageToken(token string) int {
 
 func encodePageToken(offset int) string {
 	return base64.StdEncoding.EncodeToString([]byte(strconv.Itoa(offset)))
+}
+
+func derefStr(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+func derefStrDefault(s *string, fallback string) string {
+	if s != nil && *s != "" {
+		return *s
+	}
+	return fallback
 }
 
 func protoSpanType(t models.SpanType) tracerv1.SpanType {

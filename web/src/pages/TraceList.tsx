@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { fetchTraces, fetchProcesses } from "../api/client";
 import type { Trace, Span } from "../types";
-import { formatDuration, formatRelativeTime } from "../utils/format";
+import { formatDuration, formatRelativeTime, getProcessDisplayName } from "../utils/format";
 import TypeBadge from "../components/TypeBadge";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -45,6 +45,7 @@ export default function TraceList() {
   const [selectedType, setSelectedType] = useState("");
   const [selectedService, setSelectedService] = useState("");
   const [services, setServices] = useState<string[]>([]);
+  const [sortDesc, setSortDesc] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,10 +98,16 @@ export default function TraceList() {
   const filtered = search
     ? traces.filter((t) => {
         const root = getRootSpan(t);
-        const op = root?.operation?.toLowerCase() ?? "";
-        return op.includes(search.toLowerCase());
+        const name = getProcessDisplayName(root?.process).toLowerCase();
+        return name.includes(search.toLowerCase());
       })
     : traces;
+
+  const sorted = [...filtered].sort((a, b) => {
+    const da = getTraceDuration(a);
+    const db = getTraceDuration(b);
+    return sortDesc ? db - da : da - db;
+  });
 
   return (
     <div className="flex h-full flex-col">
@@ -214,14 +221,19 @@ export default function TraceList() {
               </th>
               <th className="px-4 py-2.5 text-left font-semibold">Service</th>
               <th className="px-4 py-2.5 text-right font-semibold">Spans</th>
-              <th className="px-4 py-2.5 text-right font-semibold">Duration</th>
+              <th className="px-4 py-2.5 text-right font-semibold">
+                <button onClick={() => setSortDesc((d) => !d)} className="inline-flex items-center gap-1 hover:text-text-primary transition-colors">
+                  Duration
+                  <span className="text-[10px]">{sortDesc ? "↓" : "↑"}</span>
+                </button>
+              </th>
               <th className="px-4 py-2.5 text-center font-semibold">Type</th>
               <th className="px-4 py-2.5 text-right font-semibold">Time</th>
             </tr>
           </thead>
           <AnimatePresence>
             <tbody>
-              {filtered.map((trace, i) => {
+              {sorted.map((trace, i) => {
                 const root = getRootSpan(trace);
                 const duration = getTraceDuration(trace);
                 const traceType = getTraceType(trace);
@@ -238,7 +250,7 @@ export default function TraceList() {
                         to={`/trace/${trace.trace_id}`}
                         className="text-sm font-medium text-text-primary transition-colors hover:text-accent"
                       >
-                        {root?.operation ?? "—"}
+                        {getProcessDisplayName(root?.process)}
                       </Link>
                     </td>
                     <td className="px-4 py-3">

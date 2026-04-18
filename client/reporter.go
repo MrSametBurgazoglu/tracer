@@ -98,6 +98,7 @@ func (r *Reporter) Flush() error {
 
 	process := &tracerv1.Process{
 		ServiceName: r.config.ServiceName,
+		Name:        r.config.Name,
 		Host:        r.config.Host,
 		Type:        processTypeToProto(r.config.ProcessType),
 		Tags:        r.config.Tags,

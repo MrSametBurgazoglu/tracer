@@ -20,6 +20,7 @@ type TraceSpan struct {
 	SpanID       string                 `json:"span_id"`
 	ParentSpanID string                 `json:"parent_span_id"`
 	Operation    string                 `json:"operation"`
+	Name         string                 `json:"name"`
 	Type         string                 `json:"type"`
 	StartTime    string                 `json:"start_time"`
 	DurationNs   int64                  `json:"duration_ns"`

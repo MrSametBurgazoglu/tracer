@@ -15,6 +15,7 @@ func Process() *models.Table {
 		Fields: []models.FieldI{
 			idField,
 			models.StringField("ServiceName"),
+			models.StringField("Name").SetNillable(),
 			models.StringField("Host"),
 			models.EnumField("ProcessType", []string{"endpoint", "internal"}),
 			models.JSONField("Tags"),

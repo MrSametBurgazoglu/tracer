@@ -40,7 +40,7 @@ export default function SpanDetail({ span, selected, onSelect }: Props) {
         >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <h3 className="truncate text-sm font-semibold text-text-primary">
-              {span.operation}
+              {span.name || span.operation}
             </h3>
             <button
               onClick={() => onSelect(span)}

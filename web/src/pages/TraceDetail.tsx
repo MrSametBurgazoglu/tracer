@@ -5,7 +5,7 @@ import type { Span } from "../types";
 import {
   formatDuration,
   formatDurationShort,
-  formatDateTime,
+  getProcessDisplayName,
 } from "../utils/format";
 import TypeBadge from "../components/TypeBadge";
 import SpanDetail from "../components/SpanDetail";
@@ -17,70 +17,288 @@ interface FlatSpan extends Span {
 }
 
 function buildTree(spans: Span[]): FlatSpan[] {
-  const spanMap = new Map<string, Span & { children: string[] }>();
-  const roots: string[] = [];
+  if (spans.length === 0) return [];
 
-  for (const s of spans) {
-    spanMap.set(s.span_id, { ...s, children: [] });
+  const spanMap = new Map<string, Span>();
+  for (const s of spans) spanMap.set(s.span_id, s);
+
+  const childrenMap = new Map<string, FlatSpan[]>();
+  const nodeMap = new Map<string, FlatSpan>();
+
+  function getNode(id: string): FlatSpan {
+    if (nodeMap.has(id)) return nodeMap.get(id)!;
+    const s = spanMap.get(id)!;
+    const node: FlatSpan = { ...s, depth: 0, childCount: 0 };
+    nodeMap.set(id, node);
+    return node;
   }
 
+  const roots: FlatSpan[] = [];
   for (const s of spans) {
+    const node = getNode(s.span_id);
     if (!s.parent_span_id || !spanMap.has(s.parent_span_id)) {
-      roots.push(s.span_id);
+      roots.push(node);
     } else {
-      spanMap.get(s.parent_span_id)!.children.push(s.span_id);
+      const pid = s.parent_span_id;
+      if (!childrenMap.has(pid)) childrenMap.set(pid, []);
+      childrenMap.get(pid)!.push(node);
     }
   }
+
+  for (const children of childrenMap.values()) {
+    children.sort(
+      (a, b) =>
+        new Date(a.start_time).getTime() - new Date(b.start_time).getTime()
+    );
+  }
+  roots.sort(
+    (a, b) =>
+      new Date(a.start_time).getTime() - new Date(b.start_time).getTime()
+  );
+
+  function computeMeta(node: FlatSpan, depth: number): number {
+    node.depth = depth;
+    const children = childrenMap.get(node.span_id) || [];
+    let count = children.length;
+    for (const c of children) count += computeMeta(c, depth + 1);
+    node.childCount = count;
+    return count;
+  }
+
+  for (const root of roots) computeMeta(root, 0);
 
   const result: FlatSpan[] = [];
-
-  function walk(id: string, depth: number) {
-    const node = spanMap.get(id)!;
-    const childCount = countDescendants(id, spanMap);
-    result.push({ ...node, depth, childCount });
-    for (const child of node.children) {
-      walk(child, depth + 1);
-    }
+  function walk(node: FlatSpan) {
+    result.push(node);
+    const children = childrenMap.get(node.span_id) || [];
+    for (const c of children) walk(c);
   }
-
-  roots.sort((a, b) => {
-    const sa = spanMap.get(a)!;
-    const sb = spanMap.get(b)!;
-    return new Date(sa.start_time).getTime() - new Date(sb.start_time).getTime();
-  });
-
-  for (const rootId of roots) {
-    walk(rootId, 0);
-  }
+  for (const root of roots) walk(root);
 
   return result;
 }
 
-function countDescendants(
-  id: string,
-  map: Map<string, Span & { children: string[] }>
-): number {
-  const node = map.get(id);
-  if (!node) return 0;
-  let count = node.children.length;
-  for (const c of node.children) {
-    count += countDescendants(c, map);
-  }
-  return count;
-}
-
-const TYPE_BAR_COLORS: Record<string, { normal: string; hover: string }> = {
-  internal: { normal: "bg-text-muted/50", hover: "bg-text-muted" },
-  database: { normal: "bg-info/60", hover: "bg-info" },
-  "internal-service": { normal: "bg-success/60", hover: "bg-success" },
-  middleware: { normal: "bg-warning/60", hover: "bg-warning" },
-  "external-service": { normal: "bg-external/60", hover: "bg-external" },
+const SPAN_COLORS: Record<
+  string,
+  { color: string; bg: string; border: string; glow: string }
+> = {
+  database: {
+    color: "#7bd0ff",
+    bg: "rgba(123, 208, 255, 0.15)",
+    border: "rgba(123, 208, 255, 0.4)",
+    glow: "rgba(123, 208, 255, 0.15)",
+  },
+  "internal-service": {
+    color: "#b9c8de",
+    bg: "rgba(185, 200, 222, 0.15)",
+    border: "rgba(185, 200, 222, 0.4)",
+    glow: "rgba(185, 200, 222, 0.15)",
+  },
+  "external-service": {
+    color: "#ffb2b7",
+    bg: "rgba(255, 178, 183, 0.15)",
+    border: "rgba(255, 178, 183, 0.4)",
+    glow: "rgba(255, 178, 183, 0.15)",
+  },
+  middleware: {
+    color: "#ffdadb",
+    bg: "rgba(255, 218, 219, 0.15)",
+    border: "rgba(255, 218, 219, 0.4)",
+    glow: "rgba(255, 218, 219, 0.15)",
+  },
+  internal: {
+    color: "#bec8d2",
+    bg: "rgba(190, 200, 210, 0.15)",
+    border: "rgba(190, 200, 210, 0.4)",
+    glow: "rgba(190, 200, 210, 0.15)",
+  },
 };
 
-function getBarColor(type: string, isHovered: boolean, isSelected: boolean): string {
-  if (isSelected) return "bg-accent";
-  const colors = TYPE_BAR_COLORS[type] ?? TYPE_BAR_COLORS.internal;
-  return isHovered ? colors.hover : colors.normal;
+const DEFAULT_COLOR = SPAN_COLORS.internal;
+
+function getSpanColor(type: string) {
+  return SPAN_COLORS[type] ?? DEFAULT_COLOR;
+}
+
+interface SpanRowProps {
+  span: FlatSpan;
+  index: number;
+  totalSpans: number;
+  flatSpans: FlatSpan[];
+  timeRange: { start: number; end: number };
+  totalDuration: number;
+  ticks: number[];
+  isSelected: boolean;
+  isHovered: boolean;
+  onSelect: (span: Span) => void;
+  onHover: (spanId: string | null) => void;
+}
+
+function SpanRow({
+  span,
+  index,
+  flatSpans,
+  timeRange,
+  totalDuration,
+  ticks,
+  isSelected,
+  isHovered,
+  onSelect,
+  onHover,
+}: SpanRowProps) {
+  const colors = getSpanColor(span.type);
+
+  const spanStart =
+    new Date(span.start_time).getTime() - timeRange.start;
+  let startPct = (spanStart / totalDuration) * 100;
+  let widthPct = Math.max(
+    (span.duration_ns / 1_000_000 / totalDuration) * 100,
+    0.2
+  );
+
+  if (span.parent_span_id) {
+    const parentIdx = flatSpans.findIndex(
+      (s) => s.span_id === span.parent_span_id
+    );
+    if (parentIdx >= 0) {
+      const parent = flatSpans[parentIdx];
+      const parentStart =
+        (new Date(parent.start_time).getTime() - timeRange.start) /
+        totalDuration * 100;
+      const parentEnd =
+        parentStart +
+        Math.max(
+          (parent.duration_ns / 1_000_000 / totalDuration) * 100,
+          0.2
+        );
+      if (startPct + widthPct > parentEnd) {
+        widthPct = Math.max(parentEnd - startPct - 0.1, 0.2);
+      }
+    }
+  }
+
+  const rowConnectorTop = isSelected ? "-24px" : "-20px";
+  const rowConnectorExtend = isSelected ? "-24px" : "-20px";
+  const nextSpan = flatSpans[index + 1];
+  const nextDepth = nextSpan?.depth ?? 0;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: index * 0.012, duration: 0.2 }}
+      className={`flex cursor-pointer transition-colors ${
+        isSelected
+          ? "h-12 bg-elevated border-y border-border/30 shadow-[0_0_20px_rgba(0,0,0,0.3)]"
+          : isHovered
+            ? "h-10 bg-panel/60"
+            : "h-10"
+      }`}
+      onClick={() => onSelect(span)}
+      onMouseEnter={() => onHover(span.span_id)}
+      onMouseLeave={() => onHover(null)}
+    >
+      <div
+        className="relative w-64 shrink-0 flex items-center"
+        style={{ paddingLeft: `${span.depth * 24 + 12}px` }}
+      >
+        {span.depth > 0 &&
+          Array.from({ length: span.depth }, (_, d) => {
+            const left = d * 24 + 11;
+
+            if (d === span.depth - 1) {
+              const extendsBelow = nextDepth >= span.depth;
+              return (
+                <div key={`e-${d}`}>
+                  <div
+                    className="absolute w-px bg-border/40"
+                    style={{
+                      left: `${left}px`,
+                      top: rowConnectorTop,
+                      bottom: extendsBelow ? rowConnectorExtend : "50%",
+                    }}
+                  />
+                  <div
+                    className="absolute h-px bg-border/40"
+                    style={{
+                      left: `${left}px`,
+                      top: "50%",
+                      width: "16px",
+                    }}
+                  />
+                </div>
+              );
+            }
+
+            if (nextDepth > d) {
+              return (
+                <div
+                  key={`c-${d}`}
+                  className="absolute w-px bg-border/30"
+                  style={{
+                    left: `${left}px`,
+                    top: rowConnectorTop,
+                    bottom: rowConnectorExtend,
+                  }}
+                />
+              );
+            }
+            return null;
+          })}
+
+        <span
+          className="mr-2 h-2 w-2 shrink-0 rounded-full"
+          style={{ backgroundColor: colors.color }}
+        />
+
+        <div className="min-w-0">
+          <div className="truncate text-xs font-semibold text-text-primary leading-tight">
+            {span.name || span.operation}
+          </div>
+          {span.name && span.name !== span.operation && (
+            <div className="truncate text-[10px] text-text-muted leading-tight">
+              {span.operation}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="relative flex-1 h-full">
+        {ticks.map((tick, ti) => {
+          const pct = (tick / totalDuration) * 100;
+          return (
+            <div
+              key={ti}
+              className="absolute top-0 bottom-0 border-l border-dashed border-border/15"
+              style={{ left: `${pct}%` }}
+            />
+          );
+        })}
+
+        <div
+          className={`absolute rounded-sm top-1/2 -translate-y-1/2 ${
+            isSelected ? "h-5" : "h-4"
+          }`}
+          style={{
+            left: `${startPct}%`,
+            width: `${widthPct}%`,
+            backgroundColor: colors.bg,
+            border: `1px solid ${colors.border}`,
+            boxShadow: isSelected ? `0 0 10px ${colors.glow}` : "none",
+          }}
+        />
+
+        {widthPct > 6 && (
+          <span
+            className="absolute top-1/2 -translate-y-1/2 whitespace-nowrap font-mono text-[10px] text-text-primary/60"
+            style={{ left: `calc(${startPct}% + 6px)` }}
+          >
+            {formatDurationShort(span.duration_ns)}
+          </span>
+        )}
+      </div>
+    </motion.div>
+  );
 }
 
 export default function TraceDetail() {
@@ -131,25 +349,24 @@ export default function TraceDetail() {
 
   const totalDuration = timeRange.end - timeRange.start;
 
+  const ticks = useMemo(() => {
+    if (totalDuration <= 0) return [];
+    const count = 5;
+    return Array.from(
+      { length: count + 1 },
+      (_, i) => (i / count) * totalDuration
+    );
+  }, [totalDuration]);
+
   const rootSpan = spans.find(
     (s) => !s.parent_span_id || s.parent_span_id === ""
   );
 
-  const tickCount = 6;
-  const ticks = Array.from({ length: tickCount + 1 }, (_, i) => {
-    const pct = (i / tickCount) * 100;
-    const ms = (i / tickCount) * totalDuration;
-    return { pct, label: formatDurationShort(ms * 1_000_000) };
-  });
-
-  const handleSpanClick = useCallback(
-    (span: Span) => {
-      setSelectedSpan((prev) =>
-        prev?.span_id === span.span_id ? null : span
-      );
-    },
-    []
-  );
+  const handleSpanClick = useCallback((span: Span) => {
+    setSelectedSpan((prev) =>
+      prev?.span_id === span.span_id ? null : span
+    );
+  }, []);
 
   if (loading) {
     return (
@@ -201,7 +418,12 @@ export default function TraceDetail() {
               to="/"
               className="flex h-7 w-7 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:bg-surface hover:text-text-primary"
             >
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 14 14"
+                fill="none"
+              >
                 <path
                   d="M9 3L5 7l4 4"
                   stroke="currentColor"
@@ -213,7 +435,7 @@ export default function TraceDetail() {
             </Link>
             <div>
               <h1 className="text-base font-semibold text-text-primary">
-                {rootSpan?.operation ?? "Trace"}
+                {getProcessDisplayName(rootSpan?.process)}
               </h1>
               <p className="font-mono text-xs text-text-muted">
                 {traceId}
@@ -256,156 +478,53 @@ export default function TraceDetail() {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-auto">
           {spans.length === 0 ? (
             <div className="flex h-full items-center justify-center text-text-muted">
               <p className="text-sm">No spans in this trace</p>
             </div>
           ) : (
-            <div className="min-w-[800px]">
-              <div className="sticky top-0 z-10 flex border-b border-border bg-deep/95 backdrop-blur-sm">
-                <div className="w-[340px] shrink-0 px-6 py-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
-                  Operation
+            <div className="flex flex-col">
+              <div className="sticky top-0 z-10 flex h-12 shrink-0 items-center border-b border-border-subtle bg-panel/50 backdrop-blur-sm">
+                <div className="w-64 shrink-0 px-4 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                  Service &amp; Operation
                 </div>
-                <div className="relative flex-1 px-2 py-2">
-                  {ticks.map((tick, i) => (
-                    <div
-                      key={i}
-                      className="absolute top-0 bottom-0 border-l border-border-subtle"
-                      style={{ left: `${tick.pct}%` }}
-                    >
-                      <span className="absolute -top-0 left-1 font-mono text-[10px] text-text-muted">
-                        {tick.label}
-                      </span>
-                    </div>
-                  ))}
+                <div className="relative flex-1 h-full">
+                  {ticks.map((tick, i) => {
+                    const pct = (tick / totalDuration) * 100;
+                    return (
+                      <div
+                        key={i}
+                        className="absolute top-0 bottom-0 border-l border-dashed border-border/20"
+                        style={{ left: `${pct}%` }}
+                      >
+                        <span className="absolute top-2.5 left-1.5 font-mono text-[10px] text-text-muted/50">
+                          {formatDurationShort(tick * 1_000_000)}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
-              <AnimatePresence>
-                {flatSpans.map((span, i) => {
-                  const spanStart =
-                    new Date(span.start_time).getTime() - timeRange.start;
-                  const spanWidth =
-                    span.duration_ns / 1_000_000 / totalDuration * 100;
-                  const leftPct = (spanStart / totalDuration) * 100;
-                  const isHovered = hoveredSpan === span.span_id;
-                  const isSelected = selectedSpan?.span_id === span.span_id;
-
-                  return (
-                    <motion.div
-                      key={span.span_id}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: i * 0.015, duration: 0.15 }}
-                      className={`flex cursor-pointer border-b border-border-subtle transition-colors ${
-                        isSelected
-                          ? "bg-accent-glow"
-                          : isHovered
-                            ? "bg-surface/40"
-                            : ""
-                      }`}
-                      onMouseEnter={() => setHoveredSpan(span.span_id)}
-                      onMouseLeave={() => setHoveredSpan(null)}
-                      onClick={() => handleSpanClick(span)}
-                    >
-                      <div className="flex w-[340px] shrink-0 items-center px-6 py-1.5">
-                        <div
-                          style={{
-                            paddingLeft: `${span.depth * 16}px`,
-                          }}
-                        >
-                          <div className="flex items-center gap-1.5">
-                            {span.depth > 0 && (
-                              <span className="text-text-muted/40">
-                                {"└"}
-                              </span>
-                            )}
-                            <span
-                              className={`max-w-[240px] truncate text-sm ${
-                                isSelected
-                                  ? "font-medium text-accent"
-                                  : "text-text-primary"
-                              }`}
-                            >
-                              {span.operation}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="relative flex-1 py-1.5">
-                        {ticks.map((tick, ti) => (
-                          <div
-                            key={ti}
-                            className="absolute top-0 bottom-0 border-l border-border-subtle/40"
-                            style={{ left: `${tick.pct}%` }}
-                          />
-                        ))}
-
-                        <div
-                          className="absolute top-1/2 h-5 -translate-y-1/2 rounded-sm transition-all duration-100"
-                          style={{
-                            left: `${leftPct}%`,
-                            width: `${Math.max(spanWidth, 1.5)}%`,
-                          }}
-                        >
-                          <div
-                            className={`h-full rounded-sm ${getBarColor(
-                              span.type,
-                              isHovered,
-                              isSelected
-                            )} ${
-                              isSelected
-                                ? "shadow-[0_0_8px_rgba(0,212,255,0.4)]"
-                                : ""
-                            }`}
-                          />
-
-                          {spanWidth > 8 && (
-                            <span className="absolute top-1/2 right-1 -translate-y-1/2 whitespace-nowrap font-mono text-[10px] text-text-inverse/80">
-                              {formatDurationShort(span.duration_ns)}
-                            </span>
-                          )}
-                        </div>
-
-                        {spanWidth <= 8 && (
-                          <span
-                            className="absolute top-1/2 whitespace-nowrap -translate-y-1/2 font-mono text-[10px] text-text-muted"
-                            style={{
-                              left: `${leftPct + spanWidth + 0.5}%`,
-                            }}
-                          >
-                            {formatDurationShort(span.duration_ns)}
-                          </span>
-                        )}
-                      </div>
-                    </motion.div>
-                  );
-                })}
+              <AnimatePresence initial={true}>
+                {flatSpans.map((span, i) => (
+                  <SpanRow
+                    key={span.span_id}
+                    span={span}
+                    index={i}
+                    totalSpans={flatSpans.length}
+                    flatSpans={flatSpans}
+                    timeRange={timeRange}
+                    totalDuration={totalDuration}
+                    ticks={ticks}
+                    isSelected={selectedSpan?.span_id === span.span_id}
+                    isHovered={hoveredSpan === span.span_id}
+                    onSelect={handleSpanClick}
+                    onHover={setHoveredSpan}
+                  />
+                ))}
               </AnimatePresence>
-
-              {rootSpan && (
-                <div className="border-t border-border bg-deep/50 px-6 py-2">
-                  <div className="flex items-center gap-6 text-xs text-text-muted">
-                    <span>
-                      Started{" "}
-                      <span className="text-text-secondary">
-                        {formatDateTime(rootSpan.start_time)}
-                      </span>
-                    </span>
-                    <span>
-                      Root duration{" "}
-                      <span className="font-mono text-text-secondary">
-                        {formatDuration(rootSpan.duration_ns)}
-                      </span>
-                    </span>
-                    <span>
-                      {spans.length} span{spans.length !== 1 ? "s" : ""}
-                    </span>
-                  </div>
-                </div>
-              )}
             </div>
           )}
         </div>

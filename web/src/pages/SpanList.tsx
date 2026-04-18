@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { fetchSpans, fetchProcesses } from "../api/client";
 import type { Span } from "../types";
-import { formatDuration, formatRelativeTime } from "../utils/format";
+import { formatDuration, formatRelativeTime, formatDurationShort } from "../utils/format";
 import TypeBadge from "../components/TypeBadge";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -23,6 +23,7 @@ export default function SpanList() {
   const [selectedService, setSelectedService] = useState("");
   const [services, setServices] = useState<string[]>([]);
   const [search, setSearch] = useState("");
+  const [sortDesc, setSortDesc] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -80,9 +81,18 @@ export default function SpanList() {
 
   const filtered = search
     ? spans.filter((s) =>
+        s.name.toLowerCase().includes(search.toLowerCase()) ||
         s.operation.toLowerCase().includes(search.toLowerCase())
       )
     : spans;
+
+  const sorted = [...filtered].sort((a, b) =>
+    sortDesc ? b.duration_ns - a.duration_ns : a.duration_ns - b.duration_ns
+  );
+
+  const traceStart = sorted.length > 0
+    ? Math.min(...sorted.map((s) => new Date(s.start_time).getTime()))
+    : 0;
 
   return (
     <div className="flex h-full flex-col">
@@ -211,14 +221,17 @@ export default function SpanList() {
               <th className="px-4 py-2.5 text-left font-semibold">Service</th>
               <th className="px-4 py-2.5 text-center font-semibold">Type</th>
               <th className="px-4 py-2.5 text-right font-semibold">
-                Duration
+                <button onClick={() => setSortDesc((d) => !d)} className="inline-flex items-center gap-1 hover:text-text-primary transition-colors">
+                  Duration
+                  <span className="text-[10px]">{sortDesc ? "↓" : "↑"}</span>
+                </button>
               </th>
-              <th className="px-4 py-2.5 text-right font-semibold">Time</th>
+              <th className="px-4 py-2.5 text-right font-semibold">Start</th>
             </tr>
           </thead>
           <AnimatePresence>
             <tbody>
-              {filtered.map((span, i) => (
+              {sorted.map((span, i) => (
                 <motion.tr
                   key={`${span.trace_id}-${span.span_id}`}
                   initial={{ opacity: 0, y: 8 }}
@@ -231,7 +244,7 @@ export default function SpanList() {
                       to={`/trace/${span.trace_id}`}
                       className="text-sm font-medium text-text-primary transition-colors hover:text-accent"
                     >
-                      {span.operation}
+                      {span.name || span.operation}
                     </Link>
                   </td>
                   <td className="px-4 py-3">
@@ -245,8 +258,8 @@ export default function SpanList() {
                   <td className="px-4 py-3 text-right font-mono text-sm text-text-secondary">
                     {formatDuration(span.duration_ns)}
                   </td>
-                  <td className="px-4 py-3 text-right text-xs text-text-muted">
-                    {formatRelativeTime(span.start_time)}
+                  <td className="px-4 py-3 text-right font-mono text-xs text-text-muted">
+                    +{formatDurationShort((new Date(span.start_time).getTime() - traceStart) * 1_000_000)}
                   </td>
                 </motion.tr>
               ))}
