@@ -8,6 +8,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     passWithNoTests: true,
+    globals: true,
     coverage: {
       provider: 'istanbul',
       include: ['src/**/*.{ts,tsx}'],
