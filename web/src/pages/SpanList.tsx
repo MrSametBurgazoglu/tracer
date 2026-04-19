@@ -1,10 +1,12 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { fetchSpans, fetchProcesses } from "../api/client";
+import { fetchSpans } from "../api/client";
 import type { Span } from "../types";
 import { formatDuration, formatDurationShort } from "../utils/format";
 import TypeBadge from "../components/TypeBadge";
 import { motion, AnimatePresence } from "motion/react";
+import { useSpans } from "../hooks/useSpans";
+import { useProcesses } from "../hooks/useProcesses";
 
 const SPAN_TYPES = [
   "internal",
@@ -15,80 +17,57 @@ const SPAN_TYPES = [
 ];
 
 export default function SpanList() {
-  const [spans, setSpans] = useState<Span[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [nextToken, setNextToken] = useState("");
   const [selectedType, setSelectedType] = useState("");
   const [selectedService, setSelectedService] = useState("");
-  const [services, setServices] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [sortDesc, setSortDesc] = useState(true);
+  const [allSpans, setAllSpans] = useState<Span[]>([]);
+  const [nextToken, setNextToken] = useState("");
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState<string | null>(null);
+
+  const { services } = useProcesses(1000);
+
+  const filters = useMemo(() => ({
+    service_name: selectedService || undefined,
+    type: selectedType || undefined,
+    operation: search || undefined,
+    sort_by: "duration",
+    sort_order: sortDesc ? "desc" : "asc",
+    page_size: 50,
+  }), [selectedService, selectedType, search, sortDesc]);
+
+  const { spans, nextToken: hookNextToken, isLoading, error, refetch } = useSpans(filters);
 
   useEffect(() => {
-    const controller = new AbortController();
-    (async () => {
-      try {
-        const res = await fetchProcesses({ page_size: 1000, signal: controller.signal });
-        if (!res.ErrorMsg) {
-          const unique = [
-            ...new Set(res.Data.processes.map((p) => p.service_name)),
-          ].sort();
-          setServices(unique);
-        }
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setServices([]);
+    setAllSpans(spans);
+    setNextToken(hookNextToken);
+  }, [spans, hookNextToken]);
+
+  const loadMore = async () => {
+    if (!nextToken || loadingMore) return;
+    setLoadingMore(true);
+    setMoreError(null);
+    try {
+      const res = await fetchSpans({
+        ...filters,
+        page_token: nextToken,
+      });
+      if (res.ErrorMsg) {
+        setMoreError(res.ErrorMsg);
+        return;
       }
-    })();
-    return () => {
-      controller.abort();
-    };
-  }, []);
+      setAllSpans((prev) => [...prev, ...res.Data.spans]);
+      setNextToken(res.Data.next_page_token);
+    } catch (err) {
+      setMoreError(err instanceof Error ? err.message : "Failed to fetch spans");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
-  const loadSpans = useCallback(
-    async (token?: string, signal?: AbortSignal) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await fetchSpans({
-          service_name: selectedService || undefined,
-          type: selectedType || undefined,
-          operation: search || undefined,
-          sort_by: "duration",
-          sort_order: sortDesc ? "desc" : "asc",
-          page_token: token || undefined,
-          page_size: 50,
-          signal,
-        });
-        if (res.ErrorMsg) {
-          setError(res.ErrorMsg);
-          return;
-        }
-        setSpans((prev) =>
-          token ? [...prev, ...res.Data.spans] : res.Data.spans
-        );
-        setNextToken(res.Data.next_page_token);
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setError(
-          err instanceof Error ? err.message : "Failed to fetch spans"
-        );
-      } finally {
-        setLoading(false);
-      }
-    },
-    [selectedService, selectedType, search, sortDesc]
-  );
-
-  useEffect(() => {
-    const controller = new AbortController();
-    loadSpans(undefined, controller.signal);
-    return () => { controller.abort(); };
-  }, [loadSpans]);
-
-  const traceStart = spans.length > 0
-    ? Math.min(...spans.map((s) => new Date(s.start_time).getTime()))
+  const traceStart = allSpans.length > 0
+    ? Math.min(...allSpans.map((s) => new Date(s.start_time).getTime()))
     : 0;
 
   return (
@@ -149,12 +128,12 @@ export default function SpanList() {
             />
           </div>
           <button
-            onClick={() => loadSpans()}
-            disabled={loading}
+            onClick={() => refetch()}
+            disabled={isLoading}
             className="flex h-8 items-center gap-1.5 rounded-md border border-border bg-surface px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-elevated hover:text-text-primary disabled:opacity-50"
           >
             <svg
-              className={`h-3 w-3 ${loading ? "animate-spin" : ""}`}
+              className={`h-3 w-3 ${isLoading ? "animate-spin" : ""}`}
               viewBox="0 0 16 16"
               fill="none"
             >
@@ -171,13 +150,13 @@ export default function SpanList() {
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {error && (
+        {(error || moreError) && (
           <div className="mx-6 mt-4 rounded-md border border-error/30 bg-error-dim/20 px-4 py-3 text-sm text-error">
-            {error}
+            {(error ? (error instanceof Error ? error.message : String(error)) : null) || moreError}
           </div>
         )}
 
-        {!loading && spans.length === 0 && !error && (
+        {!isLoading && allSpans.length === 0 && !error && !moreError && (
           <div className="flex flex-col items-center justify-center py-24 text-text-muted">
             <svg
               className="mb-3 h-10 w-10 opacity-30"
@@ -228,7 +207,7 @@ export default function SpanList() {
           </thead>
           <AnimatePresence>
             <tbody>
-              {spans.map((span, i) => (
+              {allSpans.map((span, i) => (
                 <motion.tr
                   key={`${span.trace_id}-${span.span_id}`}
                   initial={{ opacity: 0, y: 8 }}
@@ -267,11 +246,11 @@ export default function SpanList() {
         {nextToken && (
           <div className="flex justify-center border-t border-border py-4">
             <button
-              onClick={() => loadSpans(nextToken)}
-              disabled={loading}
+              onClick={loadMore}
+              disabled={isLoading || loadingMore}
               className="rounded-md border border-border bg-surface px-4 py-2 text-xs font-medium text-text-secondary transition-colors hover:bg-elevated hover:text-text-primary disabled:opacity-50"
             >
-              Load more
+              {loadingMore ? "Loading…" : "Load more"}
             </button>
           </div>
         )}

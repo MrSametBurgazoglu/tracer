@@ -1,10 +1,12 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { fetchTraces, fetchProcesses } from "../api/client";
+import { fetchTraces } from "../api/client";
 import type { Trace, Span } from "../types";
 import { formatDuration, formatRelativeTime, getProcessDisplayName } from "../utils/format";
 import TypeBadge from "../components/TypeBadge";
 import { motion, AnimatePresence } from "motion/react";
+import { useTraces } from "../hooks/useTraces";
+import { useProcesses } from "../hooks/useProcesses";
 
 const SPAN_TYPES = [
   "internal",
@@ -37,71 +39,54 @@ function getTraceType(trace: Trace): string {
 }
 
 export default function TraceList() {
-  const [traces, setTraces] = useState<Trace[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [nextToken, setNextToken] = useState("");
   const [search, setSearch] = useState("");
   const [selectedType, setSelectedType] = useState("");
   const [selectedService, setSelectedService] = useState("");
-  const [services, setServices] = useState<string[]>([]);
   const [sortDesc, setSortDesc] = useState(true);
+  const [allTraces, setAllTraces] = useState<Trace[]>([]);
+  const [nextToken, setNextToken] = useState("");
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState<string | null>(null);
+
+  const { services } = useProcesses(1000);
+
+  const filters = useMemo(() => ({
+    service_name: selectedService || undefined,
+    type: selectedType || undefined,
+    operation_name: search || undefined,
+    sort_by: "duration",
+    sort_order: sortDesc ? "desc" : "asc",
+    page_size: 50,
+  }), [selectedService, selectedType, search, sortDesc]);
+
+  const { traces, nextToken: hookNextToken, isLoading, error, refetch } = useTraces(filters);
 
   useEffect(() => {
-    const controller = new AbortController();
-    (async () => {
-      try {
-        const res = await fetchProcesses({ page_size: 1000, signal: controller.signal });
-        if (!res.ErrorMsg) {
-          const unique = [...new Set(res.Data.processes.map((p) => p.service_name))].sort();
-          setServices(unique);
-        }
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setServices([]);
-      }
-    })();
-    return () => { controller.abort(); };
-  }, []);
+    setAllTraces(traces);
+    setNextToken(hookNextToken);
+  }, [traces, hookNextToken]);
 
-  const loadTraces = useCallback(
-    async (token?: string, signal?: AbortSignal) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await fetchTraces({
-          service_name: selectedService || undefined,
-          type: selectedType || undefined,
-          operation_name: search || undefined,
-          sort_by: "duration",
-          sort_order: sortDesc ? "desc" : "asc",
-          page_token: token || undefined,
-          page_size: 50,
-          signal,
-        });
-        if (res.ErrorMsg) {
-          setError(res.ErrorMsg);
-          return;
-        }
-        setTraces((prev) =>
-          token ? [...prev, ...res.Data.traces] : res.Data.traces
-        );
-        setNextToken(res.Data.next_page_token);
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setError(err instanceof Error ? err.message : "Failed to fetch traces");
-      } finally {
-        setLoading(false);
+  const loadMore = async () => {
+    if (!nextToken || loadingMore) return;
+    setLoadingMore(true);
+    setMoreError(null);
+    try {
+      const res = await fetchTraces({
+        ...filters,
+        page_token: nextToken,
+      });
+      if (res.ErrorMsg) {
+        setMoreError(res.ErrorMsg);
+        return;
       }
-    },
-    [selectedService, selectedType, search, sortDesc]
-  );
-
-  useEffect(() => {
-    const controller = new AbortController();
-    loadTraces(undefined, controller.signal);
-    return () => { controller.abort(); };
-  }, [loadTraces]);
+      setAllTraces((prev) => [...prev, ...res.Data.traces]);
+      setNextToken(res.Data.next_page_token);
+    } catch (err) {
+      setMoreError(err instanceof Error ? err.message : "Failed to fetch traces");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -161,12 +146,12 @@ export default function TraceList() {
             />
           </div>
           <button
-            onClick={() => loadTraces()}
-            disabled={loading}
+            onClick={() => refetch()}
+            disabled={isLoading}
             className="flex h-8 items-center gap-1.5 rounded-md border border-border bg-surface px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-elevated hover:text-text-primary disabled:opacity-50"
           >
             <svg
-              className={`h-3 w-3 ${loading ? "animate-spin" : ""}`}
+              className={`h-3 w-3 ${isLoading ? "animate-spin" : ""}`}
               viewBox="0 0 16 16"
               fill="none"
             >
@@ -183,13 +168,13 @@ export default function TraceList() {
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {error && (
+        {(error || moreError) && (
           <div className="mx-6 mt-4 rounded-md border border-error/30 bg-error-dim/20 px-4 py-3 text-sm text-error">
-            {error}
+            {(error ? (error instanceof Error ? error.message : String(error)) : null) || moreError}
           </div>
         )}
 
-        {!loading && traces.length === 0 && !error && (
+        {!isLoading && allTraces.length === 0 && !error && !moreError && (
           <div className="flex flex-col items-center justify-center py-24 text-text-muted">
             <svg
               className="mb-3 h-10 w-10 opacity-30"
@@ -227,7 +212,7 @@ export default function TraceList() {
           </thead>
           <AnimatePresence>
             <tbody>
-              {traces.map((trace, i) => {
+              {allTraces.map((trace, i) => {
                 const root = getRootSpan(trace);
                 const duration = getTraceDuration(trace);
                 const traceType = getTraceType(trace);
@@ -274,11 +259,11 @@ export default function TraceList() {
         {nextToken && (
           <div className="flex justify-center border-t border-border py-4">
             <button
-              onClick={() => loadTraces(nextToken)}
-              disabled={loading}
+              onClick={loadMore}
+              disabled={isLoading || loadingMore}
               className="rounded-md border border-border bg-surface px-4 py-2 text-xs font-medium text-text-secondary transition-colors hover:bg-elevated hover:text-text-primary disabled:opacity-50"
             >
-              Load more
+              {loadingMore ? "Loading…" : "Load more"}
             </button>
           </div>
         )}

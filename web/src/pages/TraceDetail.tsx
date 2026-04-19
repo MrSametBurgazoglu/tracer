@@ -1,6 +1,5 @@
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
-import { fetchTrace } from "../api/client";
 import type { Span } from "../types";
 import {
   formatDuration,
@@ -10,6 +9,7 @@ import {
 import TypeBadge from "../components/TypeBadge";
 import SpanDetail from "../components/SpanDetail";
 import { motion, AnimatePresence } from "motion/react";
+import { useTraceDetail } from "../hooks/useTraceDetail";
 
 interface FlatSpan extends Span {
   depth: number;
@@ -302,40 +302,11 @@ function SpanRow({
 }
 
 export default function TraceDetail() {
-  const { traceId } = useParams<{ traceId: string }>();
-  const [spans, setSpans] = useState<Span[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { traceId = "" } = useParams<{ traceId: string }>();
   const [selectedSpan, setSelectedSpan] = useState<Span | null>(null);
   const [hoveredSpan, setHoveredSpan] = useState<string | null>(null);
 
-  const loadTrace = useCallback(async (signal?: AbortSignal) => {
-    if (!traceId) return;
-    setLoading(true);
-    setError(null);
-    setSelectedSpan(null);
-    try {
-      const res = await fetchTrace(traceId, signal);
-      if (res.ErrorMsg) {
-        setError(res.ErrorMsg);
-        return;
-      }
-      setSpans(res.Data.spans);
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") return;
-      setError(
-        err instanceof Error ? err.message : "Failed to fetch trace"
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [traceId]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    loadTrace(controller.signal);
-    return () => { controller.abort(); };
-  }, [loadTrace]);
+  const { spans, isLoading, error, refetch } = useTraceDetail(traceId);
 
   const flatSpans = useMemo(() => buildTree(spans), [spans]);
 
@@ -371,7 +342,7 @@ export default function TraceDetail() {
     );
   }, []);
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
         <div className="flex flex-col items-center gap-3">
@@ -400,9 +371,9 @@ export default function TraceDetail() {
     return (
       <div className="flex h-full items-center justify-center p-8">
         <div className="max-w-md rounded-lg border border-error/30 bg-error-dim/20 p-6 text-center">
-          <p className="mb-4 text-sm text-error">{error}</p>
+          <p className="mb-4 text-sm text-error">{error instanceof Error ? error.message : String(error)}</p>
           <button
-            onClick={() => loadTrace()}
+            onClick={() => refetch()}
             className="rounded-md border border-border bg-surface px-4 py-2 text-sm text-text-secondary hover:bg-elevated"
           >
             Retry
@@ -462,7 +433,7 @@ export default function TraceDetail() {
               <TypeBadge type={rootSpan?.type ?? "internal"} />
             </div>
             <button
-              onClick={() => loadTrace()}
+              onClick={() => refetch()}
               className="flex h-7 w-7 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:bg-surface hover:text-text-primary"
             >
               <svg
