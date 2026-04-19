@@ -86,7 +86,7 @@ func main() {
 	)
 
 	tracerv1.RegisterIngestServiceServer(gsrv, NewIngestService(svc))
-	tracerv1.RegisterQueryServiceServer(gsrv, NewQueryService(db, c))
+	tracerv1.RegisterQueryServiceServer(gsrv, NewQueryService(svc))
 
 	reflection.Register(gsrv)
 
