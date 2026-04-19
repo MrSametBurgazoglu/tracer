@@ -2,7 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchProcesses } from "../api/client";
 import type { Process } from "../types";
 
-export function useProcesses(pageSize?: number) {
+interface UseProcessesResult {
+  processes: Process[];
+  services: string[];
+  isLoading: boolean;
+  error: Error | null;
+  refetch: () => void;
+}
+
+export function useProcesses(pageSize?: number): UseProcessesResult {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["processes", pageSize],
     queryFn: async () => {

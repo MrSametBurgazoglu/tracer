@@ -189,6 +189,17 @@ export default function SpanList() {
         )}
 
         <table className="w-full">
+          {(isLoading && allSpans.length === 0) && (
+            <tbody>
+              {Array.from({ length: 6 }, (_, i) => (
+                <tr key={`skeleton-${i}`} className="border-b border-border-subtle">
+                  <td colSpan={5} className="px-6 py-3">
+                    <div className="h-4 animate-pulse rounded bg-surface/50" style={{ width: `${60 + Math.random() * 30}%` }} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          )}
           <thead>
             <tr className="border-b border-border text-xs uppercase tracking-wider text-text-muted">
               <th className="px-6 py-2.5 text-left font-semibold">

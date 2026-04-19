@@ -12,7 +12,15 @@ interface UseTracesParams {
   page_token?: string;
 }
 
-export function useTraces(params?: UseTracesParams) {
+interface UseTracesResult {
+  traces: Trace[];
+  nextToken: string;
+  isLoading: boolean;
+  error: Error | null;
+  refetch: () => void;
+}
+
+export function useTraces(params?: UseTracesParams): UseTracesResult {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["traces", params],
     queryFn: async () => {

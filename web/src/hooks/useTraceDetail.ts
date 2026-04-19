@@ -2,7 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchTrace } from "../api/client";
 import type { Span } from "../types";
 
-export function useTraceDetail(traceId: string) {
+interface UseTraceDetailResult {
+  spans: Span[];
+  isLoading: boolean;
+  error: Error | null;
+  refetch: () => void;
+}
+
+export function useTraceDetail(traceId: string): UseTraceDetailResult {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["trace", traceId],
     queryFn: async () => {

@@ -12,7 +12,15 @@ interface UseSpansParams {
   page_token?: string;
 }
 
-export function useSpans(params?: UseSpansParams) {
+interface UseSpansResult {
+  spans: Span[];
+  nextToken: string;
+  isLoading: boolean;
+  error: Error | null;
+  refetch: () => void;
+}
+
+export function useSpans(params?: UseSpansParams): UseSpansResult {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["spans", params],
     queryFn: async () => {
