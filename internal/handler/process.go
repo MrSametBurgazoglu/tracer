@@ -7,10 +7,9 @@ import (
 	"github.com/MrSametBurgazoglu/tracer/internal/service"
 	"github.com/MrSametBurgazoglu/tracer/pkg/base_handler"
 	"github.com/iris-contrib/schema"
-	"go.opentelemetry.io/otel/trace"
 )
 
-func NewListProcessesHandler(s service.Service, tracer trace.Tracer) http.HandlerFunc {
+func NewListProcessesHandler(s service.Service) http.HandlerFunc {
 	decoder := schema.NewDecoder()
 	decoder.IgnoreUnknownKeys(true)
 	decoder.SetAliasTag("query")
@@ -34,7 +33,7 @@ func NewListProcessesHandler(s service.Service, tracer trace.Tracer) http.Handle
 	}
 }
 
-func NewGetProcessHandler(s service.Service, tracer trace.Tracer) http.HandlerFunc {
+func NewGetProcessHandler(s service.Service) http.HandlerFunc {
 	return func(res http.ResponseWriter, req *http.Request) {
 		input := &models.GetProcessRequest{}
 		input.ProcessID = req.PathValue("processId")

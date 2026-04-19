@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { fetchSpans, fetchProcesses } from "../api/client";
 import type { Span } from "../types";
-import { formatDuration, formatRelativeTime, formatDurationShort } from "../utils/format";
+import { formatDuration, formatDurationShort } from "../utils/format";
 import TypeBadge from "../components/TypeBadge";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -26,27 +26,28 @@ export default function SpanList() {
   const [sortDesc, setSortDesc] = useState(true);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetchProcesses({ page_size: 1000 });
-        if (!cancelled && !res.ErrorMsg) {
+        const res = await fetchProcesses({ page_size: 1000, signal: controller.signal });
+        if (!res.ErrorMsg) {
           const unique = [
             ...new Set(res.Data.processes.map((p) => p.service_name)),
           ].sort();
           setServices(unique);
         }
-      } catch {
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
         setServices([]);
       }
     })();
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, []);
 
   const loadSpans = useCallback(
-    async (token?: string) => {
+    async (token?: string, signal?: AbortSignal) => {
       setLoading(true);
       setError(null);
       try {
@@ -58,6 +59,7 @@ export default function SpanList() {
           sort_order: sortDesc ? "desc" : "asc",
           page_token: token || undefined,
           page_size: 50,
+          signal,
         });
         if (res.ErrorMsg) {
           setError(res.ErrorMsg);
@@ -68,6 +70,7 @@ export default function SpanList() {
         );
         setNextToken(res.Data.next_page_token);
       } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
         setError(
           err instanceof Error ? err.message : "Failed to fetch spans"
         );
@@ -79,7 +82,9 @@ export default function SpanList() {
   );
 
   useEffect(() => {
-    loadSpans();
+    const controller = new AbortController();
+    loadSpans(undefined, controller.signal);
+    return () => { controller.abort(); };
   }, [loadSpans]);
 
   const traceStart = spans.length > 0
@@ -172,7 +177,7 @@ export default function SpanList() {
           </div>
         )}
 
-        {!loading && filtered.length === 0 && !error && (
+        {!loading && spans.length === 0 && !error && (
           <div className="flex flex-col items-center justify-center py-24 text-text-muted">
             <svg
               className="mb-3 h-10 w-10 opacity-30"

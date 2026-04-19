@@ -309,19 +309,20 @@ export default function TraceDetail() {
   const [selectedSpan, setSelectedSpan] = useState<Span | null>(null);
   const [hoveredSpan, setHoveredSpan] = useState<string | null>(null);
 
-  const loadTrace = useCallback(async () => {
+  const loadTrace = useCallback(async (signal?: AbortSignal) => {
     if (!traceId) return;
     setLoading(true);
     setError(null);
     setSelectedSpan(null);
     try {
-      const res = await fetchTrace(traceId);
+      const res = await fetchTrace(traceId, signal);
       if (res.ErrorMsg) {
         setError(res.ErrorMsg);
         return;
       }
       setSpans(res.Data.spans);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setError(
         err instanceof Error ? err.message : "Failed to fetch trace"
       );
@@ -331,7 +332,9 @@ export default function TraceDetail() {
   }, [traceId]);
 
   useEffect(() => {
-    loadTrace();
+    const controller = new AbortController();
+    loadTrace(controller.signal);
+    return () => { controller.abort(); };
   }, [loadTrace]);
 
   const flatSpans = useMemo(() => buildTree(spans), [spans]);
@@ -399,7 +402,7 @@ export default function TraceDetail() {
         <div className="max-w-md rounded-lg border border-error/30 bg-error-dim/20 p-6 text-center">
           <p className="mb-4 text-sm text-error">{error}</p>
           <button
-            onClick={loadTrace}
+            onClick={() => loadTrace()}
             className="rounded-md border border-border bg-surface px-4 py-2 text-sm text-text-secondary hover:bg-elevated"
           >
             Retry
@@ -459,7 +462,7 @@ export default function TraceDetail() {
               <TypeBadge type={rootSpan?.type ?? "internal"} />
             </div>
             <button
-              onClick={loadTrace}
+              onClick={() => loadTrace()}
               className="flex h-7 w-7 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:bg-surface hover:text-text-primary"
             >
               <svg

@@ -704,7 +704,7 @@ Max Concurrent: 7 (Wave 1)
   - Files: `web/src/pages/TraceList.tsx`, `web/src/pages/SpanList.tsx`, `web/src/pages/TraceDetail.tsx`, `web/src/api/client.ts`
   - Pre-commit: `cd web && npx tsc --noEmit`
 
-- [ ] 7. Production Web Dockerfile
+- [x] 7. Production Web Dockerfile
 
   **What to do**:
   - Replace `web/Dockerfile` (currently dev-only with `npm run dev`) with a multi-stage production build:

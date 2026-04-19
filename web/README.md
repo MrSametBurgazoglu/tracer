@@ -1,73 +1,68 @@
-# React + TypeScript + Vite
+# Tracer Web Dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The frontend application for the Tracer distributed tracing platform. Built as a single-page app that connects to the Tracer HTTP query API and visualizes traces, spans, and processes in real time.
 
-Currently, two official plugins are available:
+## Tech Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Technology | Version | Purpose |
+|---|---|---|
+| React | 19.2 | UI framework |
+| TypeScript | 6.0 | Type-safe development |
+| Vite | 8.0 | Build tool and dev server |
+| Tailwind CSS | 4.2 | Utility-first styling |
+| Motion | 12.38 | Animation library |
+| React Router | 7.14 | Client-side routing |
 
-## React Compiler
+## Development Setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+**Prerequisites:** Node.js (LTS), npm.
 
-## Expanding the ESLint configuration
+```bash
+# Install dependencies
+npm install
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+# Start dev server with HMR on http://localhost:5173
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The dev server proxies all `/api` requests to the Tracer backend. By default it connects to `http://localhost:8080`. Override this by setting the `VITE_PROXY_URL` environment variable.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### Environment Variables
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| Variable | Default | Description |
+|---|---|---|
+| `VITE_API_URL` | `http://localhost:8080` | Public API URL for production builds |
+| `VITE_PROXY_URL` | `http://localhost:8080` | Backend URL for dev server proxy |
+
+## Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start Vite dev server with HMR |
+| `npm run build` | Type-check with `tsc` then build for production |
+| `npm run lint` | Run ESLint across the project |
+| `npm run preview` | Preview the production build locally |
+
+## Docker
+
+The web dashboard is included in the root `docker-compose.yml`. To start it alongside the backend:
+
+```bash
+# From the project root
+docker compose up web
+```
+
+This builds the Dockerfile in this directory and exposes the dashboard on port 5173.
+
+## Project Structure
+
+```
+web/
+├── public/             Static assets
+├── src/                Application source code
+├── eslint.config.js    ESLint flat config
+├── tsconfig.json       Base TypeScript config
+├── tsconfig.app.json   App TypeScript config
+├── tsconfig.node.json  Node/tooling TypeScript config
+└── vite.config.ts      Vite configuration with React + Tailwind plugins
 ```

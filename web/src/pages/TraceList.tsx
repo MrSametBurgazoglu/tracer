@@ -48,23 +48,24 @@ export default function TraceList() {
   const [sortDesc, setSortDesc] = useState(true);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetchProcesses({ page_size: 1000 });
-        if (!cancelled && !res.ErrorMsg) {
+        const res = await fetchProcesses({ page_size: 1000, signal: controller.signal });
+        if (!res.ErrorMsg) {
           const unique = [...new Set(res.Data.processes.map((p) => p.service_name))].sort();
           setServices(unique);
         }
-      } catch {
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
         setServices([]);
       }
     })();
-    return () => { cancelled = true; };
+    return () => { controller.abort(); };
   }, []);
 
   const loadTraces = useCallback(
-    async (token?: string) => {
+    async (token?: string, signal?: AbortSignal) => {
       setLoading(true);
       setError(null);
       try {
@@ -76,6 +77,7 @@ export default function TraceList() {
           sort_order: sortDesc ? "desc" : "asc",
           page_token: token || undefined,
           page_size: 50,
+          signal,
         });
         if (res.ErrorMsg) {
           setError(res.ErrorMsg);
@@ -86,6 +88,7 @@ export default function TraceList() {
         );
         setNextToken(res.Data.next_page_token);
       } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
         setError(err instanceof Error ? err.message : "Failed to fetch traces");
       } finally {
         setLoading(false);
@@ -95,7 +98,9 @@ export default function TraceList() {
   );
 
   useEffect(() => {
-    loadTraces();
+    const controller = new AbortController();
+    loadTraces(undefined, controller.signal);
+    return () => { controller.abort(); };
   }, [loadTraces]);
 
   return (
@@ -184,7 +189,7 @@ export default function TraceList() {
           </div>
         )}
 
-        {!loading && filtered.length === 0 && !error && (
+        {!loading && traces.length === 0 && !error && (
           <div className="flex flex-col items-center justify-center py-24 text-text-muted">
             <svg
               className="mb-3 h-10 w-10 opacity-30"

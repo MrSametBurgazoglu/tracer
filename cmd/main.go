@@ -56,7 +56,7 @@ func main() {
 	c.StartCleanup(time.Hour)
 	defer c.Stop()
 
-	mux := handler.SetHandlers(svc, nil)
+	mux := handler.SetHandlers(svc)
 
 	var h http.Handler = mux
 	h = middleware.CORS([]string{"*"})(h)

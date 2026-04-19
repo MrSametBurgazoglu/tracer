@@ -7,10 +7,9 @@ import (
 	"github.com/MrSametBurgazoglu/tracer/internal/service"
 	"github.com/MrSametBurgazoglu/tracer/pkg/base_handler"
 	"github.com/iris-contrib/schema"
-	"go.opentelemetry.io/otel/trace"
 )
 
-func NewListTracesHandler(s service.Service, tracer trace.Tracer) http.HandlerFunc {
+func NewListTracesHandler(s service.Service) http.HandlerFunc {
 	decoder := schema.NewDecoder()
 	decoder.IgnoreUnknownKeys(true)
 	decoder.SetAliasTag("query")
@@ -34,7 +33,7 @@ func NewListTracesHandler(s service.Service, tracer trace.Tracer) http.HandlerFu
 	}
 }
 
-func NewGetTraceHandler(s service.Service, tracer trace.Tracer) http.HandlerFunc {
+func NewGetTraceHandler(s service.Service) http.HandlerFunc {
 	decoder := schema.NewDecoder()
 	decoder.IgnoreUnknownKeys(true)
 	decoder.SetAliasTag("query")
