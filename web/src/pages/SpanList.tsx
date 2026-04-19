@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { fetchSpans } from "../api/client";
 import type { Span } from "../types";
@@ -21,8 +21,8 @@ export default function SpanList() {
   const [selectedService, setSelectedService] = useState("");
   const [search, setSearch] = useState("");
   const [sortDesc, setSortDesc] = useState(true);
-  const [allSpans, setAllSpans] = useState<Span[]>([]);
-  const [nextToken, setNextToken] = useState("");
+  const [extraSpans, setExtraSpans] = useState<Span[]>([]);
+  const [extraNextToken, setExtraNextToken] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
 
@@ -39,10 +39,16 @@ export default function SpanList() {
 
   const { spans, nextToken: hookNextToken, isLoading, error, refetch } = useSpans(filters);
 
-  useEffect(() => {
-    setAllSpans(spans);
-    setNextToken(hookNextToken);
-  }, [spans, hookNextToken]);
+  // Reset accumulation when filters change
+  const filtersRef = useRef(filters);
+  if (filtersRef.current !== filters) {
+    filtersRef.current = filters;
+    setExtraSpans([]);
+    setExtraNextToken("");
+  }
+
+  const allSpans = useMemo(() => [...spans, ...extraSpans], [spans, extraSpans]);
+  const nextToken = extraNextToken || hookNextToken;
 
   const loadMore = async () => {
     if (!nextToken || loadingMore) return;
@@ -57,8 +63,8 @@ export default function SpanList() {
         setMoreError(res.ErrorMsg);
         return;
       }
-      setAllSpans((prev) => [...prev, ...res.Data.spans]);
-      setNextToken(res.Data.next_page_token);
+      setExtraSpans((prev) => [...prev, ...res.Data.spans]);
+      setExtraNextToken(res.Data.next_page_token);
     } catch (err) {
       setMoreError(err instanceof Error ? err.message : "Failed to fetch spans");
     } finally {
@@ -194,7 +200,7 @@ export default function SpanList() {
               {Array.from({ length: 6 }, (_, i) => (
                 <tr key={`skeleton-${i}`} className="border-b border-border-subtle">
                   <td colSpan={5} className="px-6 py-3">
-                    <div className="h-4 animate-pulse rounded bg-surface/50" style={{ width: `${60 + Math.random() * 30}%` }} />
+                    <div className="h-4 animate-pulse rounded bg-surface/50" style={{ width: "70%" }} />
                   </td>
                 </tr>
               ))}

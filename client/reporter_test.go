@@ -43,10 +43,7 @@ func startMockServer(t *testing.T) (*grpc.Server, string) {
 	server := grpc.NewServer()
 	tracerv1.RegisterIngestServiceServer(server, mockServer)
 
-	go func() {
-		err := server.Serve(lis)
-		assert.NoError(t, err)
-	}()
+	go server.Serve(lis)
 
 	t.Cleanup(func() {
 		server.Stop()

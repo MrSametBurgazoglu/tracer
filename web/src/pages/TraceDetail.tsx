@@ -150,7 +150,7 @@ function SpanRow({
 
   const spanStart =
     new Date(span.start_time).getTime() - timeRange.start;
-  let startPct = (spanStart / totalDuration) * 100;
+  const startPct = (spanStart / totalDuration) * 100;
   let widthPct = Math.max(
     (span.duration_ns / 1_000_000 / totalDuration) * 100,
     0.2

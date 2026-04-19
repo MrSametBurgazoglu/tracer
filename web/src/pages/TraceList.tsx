@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { fetchTraces } from "../api/client";
 import type { Trace, Span } from "../types";
@@ -43,8 +43,8 @@ export default function TraceList() {
   const [selectedType, setSelectedType] = useState("");
   const [selectedService, setSelectedService] = useState("");
   const [sortDesc, setSortDesc] = useState(true);
-  const [allTraces, setAllTraces] = useState<Trace[]>([]);
-  const [nextToken, setNextToken] = useState("");
+  const [extraTraces, setExtraTraces] = useState<Trace[]>([]);
+  const [extraNextToken, setExtraNextToken] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
 
@@ -61,10 +61,16 @@ export default function TraceList() {
 
   const { traces, nextToken: hookNextToken, isLoading, error, refetch } = useTraces(filters);
 
-  useEffect(() => {
-    setAllTraces(traces);
-    setNextToken(hookNextToken);
-  }, [traces, hookNextToken]);
+  // Reset accumulation when filters change
+  const filtersRef = useRef(filters);
+  if (filtersRef.current !== filters) {
+    filtersRef.current = filters;
+    setExtraTraces([]);
+    setExtraNextToken("");
+  }
+
+  const allTraces = useMemo(() => [...traces, ...extraTraces], [traces, extraTraces]);
+  const nextToken = extraNextToken || hookNextToken;
 
   const loadMore = async () => {
     if (!nextToken || loadingMore) return;
@@ -79,8 +85,8 @@ export default function TraceList() {
         setMoreError(res.ErrorMsg);
         return;
       }
-      setAllTraces((prev) => [...prev, ...res.Data.traces]);
-      setNextToken(res.Data.next_page_token);
+      setExtraTraces((prev) => [...prev, ...res.Data.traces]);
+      setExtraNextToken(res.Data.next_page_token);
     } catch (err) {
       setMoreError(err instanceof Error ? err.message : "Failed to fetch traces");
     } finally {
@@ -198,7 +204,7 @@ export default function TraceList() {
               {Array.from({ length: 6 }, (_, i) => (
                 <tr key={`skeleton-${i}`} className="border-b border-border-subtle">
                   <td colSpan={6} className="px-6 py-3">
-                    <div className="h-4 animate-pulse rounded bg-surface/50" style={{ width: `${60 + Math.random() * 30}%` }} />
+                    <div className="h-4 animate-pulse rounded bg-surface/50" style={{ width: "70%" }} />
                   </td>
                 </tr>
               ))}
