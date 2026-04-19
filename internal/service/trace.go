@@ -79,6 +79,13 @@ func (s *service) ListTraces(ctx context.Context, req *models.ListTracesRequest)
 }
 
 func (s *service) GetTrace(ctx context.Context, req *models.GetTraceRequest) (*models.GetTraceResponse, *common.ErrorResponse) {
+	cacheKey := "read:trace:" + req.TraceID
+	if cached, ok := s.cache.Get(cacheKey); ok {
+		if spans, ok := cached.([]models.TraceSpan); ok {
+			return &models.GetTraceResponse{Spans: spans}, nil
+		}
+	}
+
 	spanModels, err := s.store.GetSpansByTraceID(ctx, req.TraceID)
 	if err != nil {
 		return nil, common.NewInternalError("failed to get trace")
@@ -101,6 +108,8 @@ func (s *service) GetTrace(ctx context.Context, req *models.GetTraceRequest) (*m
 		}
 		spans = append(spans, convertSpanToDTO(spanModel, processModel))
 	}
+
+	s.cache.Set(cacheKey, spans)
 
 	return &models.GetTraceResponse{
 		Spans: spans,

@@ -49,6 +49,13 @@ func (s *service) GetProcess(ctx context.Context, req *models.GetProcessRequest)
 		return nil, common.NewBadRequest("invalid process ID")
 	}
 
+	cacheKey := "read:process:" + req.ProcessID
+	if cached, ok := s.cache.Get(cacheKey); ok {
+		if p, ok := cached.(*models.Process); ok {
+			return &models.GetProcessResponse{Process: p}, nil
+		}
+	}
+
 	processModel, err := s.store.GetProcessByID(ctx, processID)
 	if err != nil {
 		if errors.Is(err, client.NotFoundError) {
@@ -58,6 +65,8 @@ func (s *service) GetProcess(ctx context.Context, req *models.GetProcessRequest)
 	}
 
 	process := convertProcessToDTO(processModel)
+
+	s.cache.Set(cacheKey, process)
 
 	return &models.GetProcessResponse{
 		Process: process,

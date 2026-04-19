@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/MrSametBurgazoglu/enterprise/client"
 	"github.com/MrSametBurgazoglu/tracer/models"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 type SpanModel interface {
@@ -95,80 +97,78 @@ func (s *store) GetSpansByTraceID(ctx context.Context, traceID string) ([]SpanMo
 }
 
 func (s *store) ListTraceIDs(ctx context.Context, serviceName, operationName, spanType string, startTime, endTime string, sortBy, sortOrder string, pageSize, offset int) ([]string, error) {
-	spanList := models.NewspanList(ctx, s.client)
-
-	hasFilter := false
+	query := "SELECT DISTINCT s.trace_id FROM span s"
+	joinClause := ""
+	whereParts := []string{}
+	args := pgx.NamedArgs{}
 
 	if serviceName != "" {
-		hasFilter = true
-		processList := models.NewprocessList(ctx, s.client)
-		processList.Where(processList.IsServiceNameEqual(serviceName))
-		if err := processList.List(); err != nil {
-			if !errors.Is(err, client.NotFoundError) {
-				return nil, err
-			}
-		}
-		if len(processList.Items) > 0 {
-			spanList.Where(spanList.IsProcessIDEqual(processList.Items[0].GetID()))
-		}
+		joinClause = " JOIN process p ON s.process_id = p.id"
+		whereParts = append(whereParts, "p.service_name = @service_name")
+		args["service_name"] = serviceName
 	}
 
 	if operationName != "" {
-		hasFilter = true
-		spanList.Where(spanList.IsOperationEqual(operationName))
+		whereParts = append(whereParts, "s.operation = @operation")
+		args["operation"] = operationName
 	}
 
 	if spanType != "" {
-		hasFilter = true
-		spanList.Where(spanList.IsSpanTypeEqual(models.SpanType(spanType)))
+		whereParts = append(whereParts, "s.span_type = @span_type")
+		args["span_type"] = spanType
 	}
 
 	if startTime != "" {
-		hasFilter = true
 		if t, err := time.Parse(time.RFC3339, startTime); err == nil {
-			spanList.Where(spanList.StartTimeGreaterThan(t))
+			whereParts = append(whereParts, "s.start_time >= @start_time")
+			args["start_time"] = t
 		}
 	}
 
 	if endTime != "" {
-		hasFilter = true
 		if t, err := time.Parse(time.RFC3339, endTime); err == nil {
-			spanList.Where(spanList.StartTimeLowerThan(t))
+			whereParts = append(whereParts, "s.start_time <= @end_time")
+			args["end_time"] = t
 		}
 	}
 
-	if !hasFilter {
-		spanList.Where(spanList.IsTraceIDNotEqual(""))
+	if len(whereParts) == 0 {
+		whereParts = append(whereParts, "s.trace_id != ''")
 	}
 
-	spanList.Paging(offset, pageSize)
+	query += joinClause + " WHERE " + strings.Join(whereParts, " AND ")
 
-	orderField := "start_time"
+	orderCol := "s.start_time"
 	if sortBy == "duration" {
-		orderField = "duration_ns"
+		orderCol = "s.duration_ns"
 	}
-
 	if sortOrder == "asc" {
-		spanList.Order(orderField + " ASC")
+		query += " ORDER BY " + orderCol + " ASC"
 	} else {
-		spanList.OrderDesc(orderField)
+		query += " ORDER BY " + orderCol + " DESC"
 	}
 
-	if err := spanList.List(); err != nil {
-		if errors.Is(err, client.NotFoundError) {
-			return []string{}, nil
-		}
+	query += " LIMIT @limit OFFSET @offset"
+	args["limit"] = pageSize
+	args["offset"] = offset
+
+	rows, err := s.client.Query(ctx, query, args)
+	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 
-	traceIDSet := make(map[string]bool)
-	for _, span := range spanList.Items {
-		traceIDSet[span.GetTraceID()] = true
+	var traceIDs []string
+	for rows.Next() {
+		var traceID string
+		if err := rows.Scan(&traceID); err != nil {
+			return nil, err
+		}
+		traceIDs = append(traceIDs, traceID)
 	}
 
-	traceIDs := make([]string, 0, len(traceIDSet))
-	for traceID := range traceIDSet {
-		traceIDs = append(traceIDs, traceID)
+	if traceIDs == nil {
+		traceIDs = []string{}
 	}
 
 	return traceIDs, nil
