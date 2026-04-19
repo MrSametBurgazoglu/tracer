@@ -7,6 +7,8 @@ import (
 	"github.com/MrSametBurgazoglu/tracer/internal/models"
 	"github.com/MrSametBurgazoglu/tracer/internal/testutil"
 	ormmodels "github.com/MrSametBurgazoglu/tracer/models"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestListTraces(t *testing.T) {
@@ -189,4 +191,40 @@ func TestGetTrace(t *testing.T) {
 	if len(respNonExistent.Spans) != 0 {
 		t.Errorf("expected 0 spans for non-existent trace, got %d", len(respNonExistent.Spans))
 	}
+}
+
+func TestGetTrace_CacheHit(t *testing.T) {
+	ctx := context.Background()
+	svc := testutil.NewTestService(t)
+	db := testutil.NewTestDB(t)
+
+	testutil.TruncateTables(t, db)
+
+	process := ormmodels.Newprocess(ctx, db)
+	process.SetServiceName("cache-test-service")
+	process.SetHost("localhost")
+	process.SetProcessType(ormmodels.ProcessTypeEndpoint)
+	require.NoError(t, process.Create())
+
+	span := ormmodels.Newspan(ctx, db)
+	span.SetTraceID("cache-trace-1")
+	span.SetSpanID("cache-span-1")
+	span.SetOperation("GET /cached")
+	span.SetSpanType(ormmodels.SpanTypeInternal)
+	span.SetStartTime(span.GetStartTime())
+	span.SetDurationNs(1000000)
+	span.SetProcessID(process.GetID())
+	require.NoError(t, span.Create())
+
+	resp1, errResp := svc.GetTrace(ctx, &models.GetTraceRequest{TraceID: "cache-trace-1"})
+	require.Nil(t, errResp)
+	require.Len(t, resp1.Spans, 1)
+	assert.Equal(t, "cache-span-1", resp1.Spans[0].SpanID)
+
+	testutil.TruncateTables(t, db)
+
+	resp2, errResp := svc.GetTrace(ctx, &models.GetTraceRequest{TraceID: "cache-trace-1"})
+	require.Nil(t, errResp)
+	assert.Len(t, resp2.Spans, 1)
+	assert.Equal(t, "cache-span-1", resp2.Spans[0].SpanID)
 }
