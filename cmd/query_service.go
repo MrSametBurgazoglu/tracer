@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"time"
 
 	"github.com/MrSametBurgazoglu/tracer/gen/tracerv1"
@@ -24,7 +24,7 @@ func NewQueryService(svc service.Service) *QueryService {
 func (s *QueryService) GetTrace(ctx context.Context, req *tracerv1.GetTraceRequest) (*tracerv1.GetTraceResponse, error) {
 	resp, errResp := s.svc.GetTrace(ctx, &models.GetTraceRequest{TraceID: req.TraceId})
 	if errResp != nil {
-		return nil, fmt.Errorf(errResp.ErrorMessage)
+		return nil, errors.New(errResp.ErrorMessage)
 	}
 
 	protoSpans := make([]*tracerv1.Span, 0, len(resp.Spans))
@@ -53,7 +53,7 @@ func (s *QueryService) ListTraces(ctx context.Context, req *tracerv1.ListTracesR
 		PageToken:     req.PageToken,
 	})
 	if errResp != nil {
-		return nil, fmt.Errorf(errResp.ErrorMessage)
+		return nil, errors.New(errResp.ErrorMessage)
 	}
 
 	traceIDs := make([]string, 0, len(resp.Traces))
@@ -70,7 +70,7 @@ func (s *QueryService) ListTraces(ctx context.Context, req *tracerv1.ListTracesR
 func (s *QueryService) GetSpan(ctx context.Context, req *tracerv1.GetSpanRequest) (*tracerv1.GetSpanResponse, error) {
 	resp, errResp := s.svc.GetSpan(ctx, &models.GetSpanRequest{SpanID: req.SpanId})
 	if errResp != nil {
-		return nil, fmt.Errorf(errResp.ErrorMessage)
+		return nil, errors.New(errResp.ErrorMessage)
 	}
 
 	var protoProcess *tracerv1.Process
@@ -90,7 +90,7 @@ func (s *QueryService) ListProcesses(ctx context.Context, req *tracerv1.ListProc
 		PageToken: req.PageToken,
 	})
 	if errResp != nil {
-		return nil, fmt.Errorf(errResp.ErrorMessage)
+		return nil, errors.New(errResp.ErrorMessage)
 	}
 
 	protoProcesses := make([]*tracerv1.Process, 0, len(resp.Processes))
@@ -107,7 +107,7 @@ func (s *QueryService) ListProcesses(ctx context.Context, req *tracerv1.ListProc
 func (s *QueryService) GetProcess(ctx context.Context, req *tracerv1.GetProcessRequest) (*tracerv1.GetProcessResponse, error) {
 	resp, errResp := s.svc.GetProcess(ctx, &models.GetProcessRequest{ProcessID: req.ProcessId})
 	if errResp != nil {
-		return nil, fmt.Errorf(errResp.ErrorMessage)
+		return nil, errors.New(errResp.ErrorMessage)
 	}
 
 	return &tracerv1.GetProcessResponse{
