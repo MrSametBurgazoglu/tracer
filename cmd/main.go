@@ -54,7 +54,13 @@ func main() {
 	c.StartCleanup(time.Hour)
 	defer c.Stop()
 
-	svc := service.InitService(store, c, 0, 0)
+	var flushInterval time.Duration
+	var maxSize int
+	if envVariables.Batch != nil {
+		flushInterval = time.Duration(envVariables.Batch.FlushIntervalMs) * time.Millisecond
+		maxSize = envVariables.Batch.MaxSize
+	}
+	svc := service.InitService(store, c, flushInterval, maxSize)
 
 	mux := handler.SetHandlers(svc, db)
 
@@ -127,4 +133,6 @@ func main() {
 	}
 
 	gsrv.GracefulStop()
+
+	svc.Stop()
 }

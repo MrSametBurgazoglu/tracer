@@ -22,6 +22,7 @@ type Service interface {
 	GetProcess(ctx context.Context, req *models.GetProcessRequest) (*models.GetProcessResponse, *common.ErrorResponse)
 	ReportSpans(ctx context.Context, protoSpans []*tracerv1.Span, process *tracerv1.Process) (int32, error)
 	RegisterProcess(ctx context.Context, protoProcess *tracerv1.Process) (string, error)
+	Stop()
 }
 
 type service struct {
@@ -51,3 +52,8 @@ func InitService(store postgresStore.Store, c *cache.Cache, flushInterval time.D
 	s.buffer.Start()
 	return s
 }
+
+func (s *service) Stop() {
+	s.buffer.Stop()
+}
+

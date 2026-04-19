@@ -253,7 +253,15 @@ func (s *service) bulkCreateSpans(entries []buffer.BufferEntry) error {
 		sql := fmt.Sprintf("INSERT INTO span (%s) VALUES (%s)",
 			strings.Join(columns, ", "), strings.Join(placeholders, ", "))
 		_, err := db.Exec(ctx, sql, args)
-		return err
+		if err != nil {
+			return err
+		}
+
+		if traceID := entry.Span.GetTraceID(); traceID != "" {
+			s.cache.Delete("read:trace:" + traceID)
+		}
+
+		return nil
 	}
 
 	firstEntry := entries[0]
@@ -291,5 +299,15 @@ func (s *service) bulkCreateSpans(entries []buffer.BufferEntry) error {
 		strings.Join(columns, ", "), strings.Join(valueGroups, ", "))
 
 	_, err := db.Exec(ctx, sql, args)
-	return err
+	if err != nil {
+		return err
+	}
+
+	for _, entry := range entries {
+		if traceID := entry.Span.GetTraceID(); traceID != "" {
+			s.cache.Delete("read:trace:" + traceID)
+		}
+	}
+
+	return nil
 }

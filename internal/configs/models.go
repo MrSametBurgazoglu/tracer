@@ -5,6 +5,7 @@ type EnvVars struct {
 	Postgres *Postgres `env:",prefix=POSTGRES_"`
 	GRPC     *GRPC     `env:",prefix=GRPC_"`
 	HTTP     *HTTP     `env:",prefix=HTTP_"`
+	Batch    *Batch    `env:",prefix=BATCH_"`
 }
 
 type Service struct {
@@ -26,4 +27,9 @@ type GRPC struct {
 
 type HTTP struct {
 	Port string `env:"PORT"`
+}
+
+type Batch struct {
+	FlushIntervalMs int `env:"FLUSH_INTERVAL_MS"`
+	MaxSize         int `env:"MAX_SIZE"`
 }
