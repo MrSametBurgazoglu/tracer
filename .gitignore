@@ -9,6 +9,7 @@ cmd/cmd
 *.out
 *.prof
 .env
+.env.test
 vendor/
 .idea/
 .vscode/

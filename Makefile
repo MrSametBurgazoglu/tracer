@@ -1,4 +1,4 @@
-.PHONY: proto orm build run-server run-example
+.PHONY: proto orm build run-server run-example test
 
 proto:
 	mkdir -p gen/tracerv1
@@ -19,3 +19,6 @@ run-server:
 
 run-example:
 	go run examples/basic/main.go
+
+test:
+	go test ./... -v -race -coverprofile=coverage.out
