@@ -14,3 +14,5 @@ vendor/
 .idea/
 .vscode/
 web/test-results/
+docs/_build/
+docs/.venv/
