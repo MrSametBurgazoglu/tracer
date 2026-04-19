@@ -50,11 +50,11 @@ func main() {
 	}
 	defer store.Exit()
 
-	svc := service.InitService(store)
-
 	c := cache.NewCache(7*24*time.Hour, 100000)
 	c.StartCleanup(time.Hour)
 	defer c.Stop()
+
+	svc := service.InitService(store, c)
 
 	mux := handler.SetHandlers(svc, db)
 
@@ -85,7 +85,7 @@ func main() {
 		grpc.ChainUnaryInterceptor(middleware.APIKeyInterceptor),
 	)
 
-	tracerv1.RegisterIngestServiceServer(gsrv, NewIngestService(db, c))
+	tracerv1.RegisterIngestServiceServer(gsrv, NewIngestService(svc))
 	tracerv1.RegisterQueryServiceServer(gsrv, NewQueryService(db, c))
 
 	reflection.Register(gsrv)

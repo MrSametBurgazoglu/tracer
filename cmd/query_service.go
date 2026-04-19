@@ -228,7 +228,7 @@ func (s *QueryService) GetSpan(ctx context.Context, req *tracerv1.GetSpanRequest
 		SpanId:     span.GetSpanID(),
 		Operation:  span.GetOperation(),
 		Name:       strutil.DerefStrDefault(span.GetName(), span.GetOperation()),
-		Type:       protoSpanType(span.GetSpanType()),
+		Type:       convert.SpanTypeToProto(span.GetSpanType()),
 		StartTime:  timestamppb.New(span.GetStartTime()),
 		DurationNs: int64(span.GetDurationNs()),
 	}
@@ -408,19 +408,4 @@ func (s *QueryService) GetProcess(ctx context.Context, req *tracerv1.GetProcessR
 	}
 
 	return &tracerv1.GetProcessResponse{Process: protoProcess}, nil
-}
-
-func protoSpanType(t models.SpanType) tracerv1.SpanType {
-	switch t {
-	case models.SpanTypeDatabase:
-		return tracerv1.SpanType_SPAN_TYPE_DATABASE
-	case models.SpanTypeInternalService:
-		return tracerv1.SpanType_SPAN_TYPE_INTERNAL_SERVICE
-	case models.SpanTypeMiddleware:
-		return tracerv1.SpanType_SPAN_TYPE_MIDDLEWARE
-	case models.SpanTypeExternalService:
-		return tracerv1.SpanType_SPAN_TYPE_EXTERNAL_SERVICE
-	default:
-		return tracerv1.SpanType_SPAN_TYPE_INTERNAL
-	}
 }
