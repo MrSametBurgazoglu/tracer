@@ -1,5 +1,9 @@
 package models
 
+import (
+	"fmt"
+)
+
 type ListProcessesRequest struct {
 	BaseRequest
 	PageSize  int    `query:"page_size"`
@@ -7,7 +11,7 @@ type ListProcessesRequest struct {
 }
 
 func (r ListProcessesRequest) Validate() error {
-	return nil
+	return validatePageSize(r.PageSize)
 }
 
 type Process struct {
@@ -33,6 +37,9 @@ type GetProcessRequest struct {
 }
 
 func (r GetProcessRequest) Validate() error {
+	if r.ProcessID == "" {
+		return fmt.Errorf("process_id is required")
+	}
 	return nil
 }
 

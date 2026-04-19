@@ -2,12 +2,11 @@ package service
 
 import (
 	"context"
-	"encoding/base64"
-	"strconv"
 
 	"github.com/MrSametBurgazoglu/tracer/internal/models"
 	postgresStore "github.com/MrSametBurgazoglu/tracer/internal/store/postgres/store"
 	"github.com/MrSametBurgazoglu/tracer/pkg/common"
+	"github.com/MrSametBurgazoglu/tracer/pkg/paging"
 	"github.com/google/uuid"
 )
 
@@ -20,7 +19,7 @@ func (s *service) ListTraces(ctx context.Context, req *models.ListTracesRequest)
 		pageSize = 1000
 	}
 
-	offset := decodePageToken(req.PageToken)
+	offset := paging.DecodePageToken(req.PageToken)
 
 	sortBy := req.SortBy
 	if sortBy == "" {
@@ -70,7 +69,7 @@ func (s *service) ListTraces(ctx context.Context, req *models.ListTracesRequest)
 
 	var nextPageToken string
 	if len(traceIDs) == pageSize {
-		nextPageToken = encodePageToken(offset + pageSize)
+		nextPageToken = paging.EncodePageToken(offset + pageSize)
 	}
 
 	return &models.ListTracesResponse{
@@ -106,23 +105,4 @@ func (s *service) GetTrace(ctx context.Context, req *models.GetTraceRequest) (*m
 	return &models.GetTraceResponse{
 		Spans: spans,
 	}, nil
-}
-
-func decodePageToken(token string) int {
-	if token == "" {
-		return 0
-	}
-	decoded, err := base64.StdEncoding.DecodeString(token)
-	if err != nil {
-		return 0
-	}
-	offset, err := strconv.Atoi(string(decoded))
-	if err != nil {
-		return 0
-	}
-	return offset
-}
-
-func encodePageToken(offset int) string {
-	return base64.StdEncoding.EncodeToString([]byte(strconv.Itoa(offset)))
 }

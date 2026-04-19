@@ -6,6 +6,7 @@ import (
 
 	"github.com/MrSametBurgazoglu/tracer/internal/models"
 	"github.com/MrSametBurgazoglu/tracer/pkg/common"
+	"github.com/MrSametBurgazoglu/tracer/pkg/paging"
 	"github.com/MrSametBurgazoglu/enterprise/client"
 	"github.com/google/uuid"
 )
@@ -19,7 +20,7 @@ func (s *service) ListProcesses(ctx context.Context, req *models.ListProcessesRe
 		pageSize = 1000
 	}
 
-	offset := decodePageToken(req.PageToken)
+	offset := paging.DecodePageToken(req.PageToken)
 
 	processModels, err := s.store.ListProcesses(ctx, pageSize, offset)
 	if err != nil {
@@ -33,7 +34,7 @@ func (s *service) ListProcesses(ctx context.Context, req *models.ListProcessesRe
 
 	var nextPageToken string
 	if len(processModels) == pageSize {
-		nextPageToken = encodePageToken(offset + pageSize)
+		nextPageToken = paging.EncodePageToken(offset + pageSize)
 	}
 
 	return &models.ListProcessesResponse{

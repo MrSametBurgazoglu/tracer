@@ -6,6 +6,7 @@ import (
 
 	"github.com/MrSametBurgazoglu/tracer/internal/models"
 	postgresStore "github.com/MrSametBurgazoglu/tracer/internal/store/postgres/store"
+	"github.com/MrSametBurgazoglu/tracer/pkg/strutil"
 )
 
 func convertSpanToDTO(spanModel postgresStore.SpanModel, processModel postgresStore.ProcessModel) models.TraceSpan {
@@ -13,7 +14,7 @@ func convertSpanToDTO(spanModel postgresStore.SpanModel, processModel postgresSt
 		TraceID:    spanModel.GetTraceID(),
 		SpanID:     spanModel.GetSpanID(),
 		Operation:  spanModel.GetOperation(),
-		Name:       derefStrDefault(spanModel.GetName(), spanModel.GetOperation()),
+		Name:       strutil.DerefStrDefault(spanModel.GetName(), spanModel.GetOperation()),
 		Type:       string(spanModel.GetSpanType()),
 		StartTime:  spanModel.GetStartTime().Format("2006-01-02T15:04:05.999999999Z07:00"),
 		DurationNs: int64(spanModel.GetDurationNs()),
@@ -53,7 +54,7 @@ func convertSpanToDTO(spanModel postgresStore.SpanModel, processModel postgresSt
 }
 
 func convertProcessToDTO(processModel postgresStore.ProcessModel) *models.Process {
-	name := derefStr(processModel.GetName())
+	name := strutil.DerefStr(processModel.GetName())
 	if name == "" {
 		tags := processModel.GetTags()
 		if method, ok := tags["endpoint.method"].(string); ok {
@@ -115,18 +116,4 @@ func convertLogsToDTO(logs map[string]any) []models.LogEntry {
 		}
 	}
 	return entries
-}
-
-func derefStr(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
-}
-
-func derefStrDefault(s *string, fallback string) string {
-	if s != nil && *s != "" {
-		return *s
-	}
-	return fallback
 }

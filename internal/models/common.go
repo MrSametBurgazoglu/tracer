@@ -1,5 +1,9 @@
 package models
 
+import (
+	"fmt"
+)
+
 type BaseRequest struct{}
 
 func (r BaseRequest) Validate() error {
@@ -12,4 +16,11 @@ type BaseResponse struct {
 
 func (r BaseResponse) GetStatusCode() int {
 	return r.StatusCode
+}
+
+func validatePageSize(pageSize int) error {
+	if pageSize != 0 && (pageSize < 1 || pageSize > 100) {
+		return fmt.Errorf("page_size must be between 1 and 100, got %d", pageSize)
+	}
+	return nil
 }

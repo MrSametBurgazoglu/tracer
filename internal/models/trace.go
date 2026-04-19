@@ -1,5 +1,9 @@
 package models
 
+import (
+	"fmt"
+)
+
 type ListTracesRequest struct {
 	BaseRequest
 	ServiceName  string `query:"service_name"`
@@ -14,7 +18,7 @@ type ListTracesRequest struct {
 }
 
 func (r ListTracesRequest) Validate() error {
-	return nil
+	return validatePageSize(r.PageSize)
 }
 
 type TraceSpan struct {
@@ -56,6 +60,9 @@ type GetTraceRequest struct {
 }
 
 func (r GetTraceRequest) Validate() error {
+	if r.TraceID == "" {
+		return fmt.Errorf("trace_id is required")
+	}
 	return nil
 }
 

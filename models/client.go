@@ -19,6 +19,7 @@ type Options struct {
 }
 
 type IDatabase interface {
+	Ping(ctx context.Context) error
 	NewTransaction(ctx context.Context, options ...pgx.TxOptions) (client.DatabaseTransactionClient, error)
 	Exit()
 	client.DatabaseClient
@@ -84,6 +85,10 @@ func (d *Database) NewTransaction(ctx context.Context, options ...pgx.TxOptions)
 	}
 
 	return &Transaction{Tx: tx}, nil
+}
+
+func (d *Database) Ping(ctx context.Context) error {
+	return d.pool.Ping(ctx)
 }
 
 func (d *Database) Exit() {

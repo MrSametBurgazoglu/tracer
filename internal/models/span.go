@@ -1,11 +1,18 @@
 package models
 
+import (
+	"fmt"
+)
+
 type GetSpanRequest struct {
 	BaseRequest
 	SpanID string `query:"span_id"`
 }
 
 func (r GetSpanRequest) Validate() error {
+	if r.SpanID == "" {
+		return fmt.Errorf("span_id is required")
+	}
 	return nil
 }
 
@@ -26,7 +33,9 @@ type ListSpansRequest struct {
 	PageToken   string `query:"page_token"`
 }
 
-func (r ListSpansRequest) Validate() error { return nil }
+func (r ListSpansRequest) Validate() error {
+	return validatePageSize(r.PageSize)
+}
 
 type ListSpansResponse struct {
 	BaseResponse

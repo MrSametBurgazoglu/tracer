@@ -6,6 +6,7 @@ import (
 
 	"github.com/MrSametBurgazoglu/tracer/internal/models"
 	"github.com/MrSametBurgazoglu/tracer/pkg/common"
+	"github.com/MrSametBurgazoglu/tracer/pkg/paging"
 	postgresStore "github.com/MrSametBurgazoglu/tracer/internal/store/postgres/store"
 	"github.com/MrSametBurgazoglu/enterprise/client"
 	"github.com/google/uuid"
@@ -41,7 +42,7 @@ func (s *service) ListSpans(ctx context.Context, req *models.ListSpansRequest) (
 		pageSize = 1000
 	}
 
-	offset := decodePageToken(req.PageToken)
+	offset := paging.DecodePageToken(req.PageToken)
 
 	sortBy := req.SortBy
 	if sortBy == "" {
@@ -78,7 +79,7 @@ func (s *service) ListSpans(ctx context.Context, req *models.ListSpansRequest) (
 
 	var nextPageToken string
 	if len(spanModels) == pageSize {
-		nextPageToken = encodePageToken(offset + pageSize)
+		nextPageToken = paging.EncodePageToken(offset + pageSize)
 	}
 
 	return &models.ListSpansResponse{

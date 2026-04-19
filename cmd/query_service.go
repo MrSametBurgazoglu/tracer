@@ -2,17 +2,18 @@ package main
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
 	"time"
 
 	"github.com/MrSametBurgazoglu/enterprise/client"
 	"github.com/MrSametBurgazoglu/tracer/gen/tracerv1"
 	"github.com/MrSametBurgazoglu/tracer/models"
 	"github.com/MrSametBurgazoglu/tracer/pkg/cache"
+	"github.com/MrSametBurgazoglu/tracer/pkg/convert"
+	"github.com/MrSametBurgazoglu/tracer/pkg/paging"
+	"github.com/MrSametBurgazoglu/tracer/pkg/strutil"
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -66,8 +67,8 @@ func (s *QueryService) GetTrace(ctx context.Context, req *tracerv1.GetTraceReque
 			TraceId:    spanModel.GetTraceID(),
 			SpanId:     spanModel.GetSpanID(),
 			Operation:  spanModel.GetOperation(),
-			Name:       derefStrDefault(spanModel.GetName(), spanModel.GetOperation()),
-			Type:       protoSpanType(spanModel.GetSpanType()),
+			Name:       strutil.DerefStrDefault(spanModel.GetName(), spanModel.GetOperation()),
+			Type:       convert.SpanTypeToProto(spanModel.GetSpanType()),
 			StartTime:  timestamppb.New(spanModel.GetStartTime()),
 			DurationNs: int64(spanModel.GetDurationNs()),
 		}
@@ -163,7 +164,7 @@ func (s *QueryService) ListTraces(ctx context.Context, req *tracerv1.ListTracesR
 		pageSize = 1000
 	}
 
-	offset := decodePageToken(req.PageToken)
+	offset := paging.DecodePageToken(req.PageToken)
 	spanList.Paging(offset, pageSize)
 	spanList.OrderDesc("start_time")
 
@@ -186,7 +187,7 @@ func (s *QueryService) ListTraces(ctx context.Context, req *tracerv1.ListTracesR
 
 	var nextPageToken string
 	if len(spanList.Items) == pageSize {
-		nextPageToken = encodePageToken(offset + pageSize)
+		nextPageToken = paging.EncodePageToken(offset + pageSize)
 	}
 
 	return &tracerv1.ListTracesResponse{
@@ -226,7 +227,7 @@ func (s *QueryService) GetSpan(ctx context.Context, req *tracerv1.GetSpanRequest
 		TraceId:    span.GetTraceID(),
 		SpanId:     span.GetSpanID(),
 		Operation:  span.GetOperation(),
-		Name:       derefStrDefault(span.GetName(), span.GetOperation()),
+		Name:       strutil.DerefStrDefault(span.GetName(), span.GetOperation()),
 		Type:       protoSpanType(span.GetSpanType()),
 		StartTime:  timestamppb.New(span.GetStartTime()),
 		DurationNs: int64(span.GetDurationNs()),
@@ -328,7 +329,7 @@ func (s *QueryService) ListProcesses(ctx context.Context, req *tracerv1.ListProc
 		pageSize = 1000
 	}
 
-	offset := decodePageToken(req.PageToken)
+	offset := paging.DecodePageToken(req.PageToken)
 	processList.Paging(offset, pageSize)
 	processList.OrderDesc("created_at")
 
@@ -360,7 +361,7 @@ func (s *QueryService) ListProcesses(ctx context.Context, req *tracerv1.ListProc
 
 	var nextPageToken string
 	if len(processList.Items) == pageSize {
-		nextPageToken = encodePageToken(offset + pageSize)
+		nextPageToken = paging.EncodePageToken(offset + pageSize)
 	}
 
 	return &tracerv1.ListProcessesResponse{
@@ -407,39 +408,6 @@ func (s *QueryService) GetProcess(ctx context.Context, req *tracerv1.GetProcessR
 	}
 
 	return &tracerv1.GetProcessResponse{Process: protoProcess}, nil
-}
-
-func decodePageToken(token string) int {
-	if token == "" {
-		return 0
-	}
-	decoded, err := base64.StdEncoding.DecodeString(token)
-	if err != nil {
-		return 0
-	}
-	offset, err := strconv.Atoi(string(decoded))
-	if err != nil {
-		return 0
-	}
-	return offset
-}
-
-func encodePageToken(offset int) string {
-	return base64.StdEncoding.EncodeToString([]byte(strconv.Itoa(offset)))
-}
-
-func derefStr(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
-}
-
-func derefStrDefault(s *string, fallback string) string {
-	if s != nil && *s != "" {
-		return *s
-	}
-	return fallback
 }
 
 func protoSpanType(t models.SpanType) tracerv1.SpanType {
