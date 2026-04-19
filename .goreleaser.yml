@@ -1,0 +1,15 @@
+builds:
+  - main: ./cmd
+    binary: tracer
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+archives:
+  - format: tar.gz
+checksum:
+  name_template: 'checksums.txt'
+changelog:
+  sort: asc
