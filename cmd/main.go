@@ -54,7 +54,7 @@ func main() {
 	c.StartCleanup(time.Hour)
 	defer c.Stop()
 
-	svc := service.InitService(store, c)
+	svc := service.InitService(store, c, 0, 0)
 
 	mux := handler.SetHandlers(svc, db)
 

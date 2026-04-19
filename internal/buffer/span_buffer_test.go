@@ -103,7 +103,7 @@ func newMockSpan() Span {
 
 func TestSpanBuffer_NewSpanBuffer(t *testing.T) {
 	db := &mockDB{}
-	onFlush := func(entries []bufferEntry) error { return nil }
+	onFlush := func(entries []BufferEntry) error { return nil }
 
 	buffer := NewSpanBuffer(db, 5*time.Second, 100, onFlush)
 
@@ -118,7 +118,7 @@ func TestSpanBuffer_NewSpanBuffer(t *testing.T) {
 
 func TestSpanBuffer_EmptyFlush(t *testing.T) {
 	db := &mockDB{}
-	onFlush := func(entries []bufferEntry) error { return nil }
+	onFlush := func(entries []BufferEntry) error { return nil }
 
 	buffer := NewSpanBuffer(db, 5*time.Second, 100, onFlush)
 
@@ -128,8 +128,8 @@ func TestSpanBuffer_EmptyFlush(t *testing.T) {
 
 func TestSpanBuffer_AutoFlushWhenMaxSizeReached(t *testing.T) {
 	db := &mockDB{}
-	var flushedEntries []bufferEntry
-	onFlush := func(entries []bufferEntry) error {
+	var flushedEntries []BufferEntry
+	onFlush := func(entries []BufferEntry) error {
 		flushedEntries = append(flushedEntries, entries...)
 		return nil
 	}
@@ -146,15 +146,15 @@ func TestSpanBuffer_AutoFlushWhenMaxSizeReached(t *testing.T) {
 	buffer.Add(span3, processID)
 
 	assert.Len(t, flushedEntries, 3)
-	assert.Equal(t, span1, flushedEntries[0].span)
-	assert.Equal(t, span2, flushedEntries[1].span)
-	assert.Equal(t, span3, flushedEntries[2].span)
+	assert.Equal(t, span1, flushedEntries[0].Span)
+	assert.Equal(t, span2, flushedEntries[1].Span)
+	assert.Equal(t, span3, flushedEntries[2].Span)
 }
 
 func TestSpanBuffer_StopFlushesRemaining(t *testing.T) {
 	db := &mockDB{}
-	var flushedEntries []bufferEntry
-	onFlush := func(entries []bufferEntry) error {
+	var flushedEntries []BufferEntry
+	onFlush := func(entries []BufferEntry) error {
 		flushedEntries = append(flushedEntries, entries...)
 		return nil
 	}
@@ -173,15 +173,15 @@ func TestSpanBuffer_StopFlushesRemaining(t *testing.T) {
 	buffer.Stop()
 
 	assert.Len(t, flushedEntries, 2)
-	assert.Equal(t, span1, flushedEntries[0].span)
-	assert.Equal(t, span2, flushedEntries[1].span)
+	assert.Equal(t, span1, flushedEntries[0].Span)
+	assert.Equal(t, span2, flushedEntries[1].Span)
 }
 
 func TestSpanBuffer_ConcurrentAdds(t *testing.T) {
 	db := &mockDB{}
 	var mu sync.Mutex
-	var flushedEntries []bufferEntry
-	onFlush := func(entries []bufferEntry) error {
+	var flushedEntries []BufferEntry
+	onFlush := func(entries []BufferEntry) error {
 		mu.Lock()
 		flushedEntries = append(flushedEntries, entries...)
 		mu.Unlock()
@@ -209,8 +209,8 @@ func TestSpanBuffer_ConcurrentAdds(t *testing.T) {
 
 func TestSpanBuffer_OnFlushCallbackReceivesCorrectEntries(t *testing.T) {
 	db := &mockDB{}
-	var receivedEntries []bufferEntry
-	onFlush := func(entries []bufferEntry) error {
+	var receivedEntries []BufferEntry
+	onFlush := func(entries []BufferEntry) error {
 		receivedEntries = entries
 		return nil
 	}
@@ -227,16 +227,16 @@ func TestSpanBuffer_OnFlushCallbackReceivesCorrectEntries(t *testing.T) {
 	buffer.Flush()
 
 	assert.Len(t, receivedEntries, 2)
-	assert.Equal(t, span1, receivedEntries[0].span)
-	assert.Equal(t, processID1, receivedEntries[0].processID)
-	assert.Equal(t, span2, receivedEntries[1].span)
-	assert.Equal(t, processID2, receivedEntries[1].processID)
+	assert.Equal(t, span1, receivedEntries[0].Span)
+	assert.Equal(t, processID1, receivedEntries[0].ProcessID)
+	assert.Equal(t, span2, receivedEntries[1].Span)
+	assert.Equal(t, processID2, receivedEntries[1].ProcessID)
 }
 
 func TestSpanBuffer_OnFlushFailureReaddsEntries(t *testing.T) {
 	db := &mockDB{}
 	callCount := 0
-	onFlush := func(entries []bufferEntry) error {
+	onFlush := func(entries []BufferEntry) error {
 		callCount++
 		if callCount == 1 {
 			return assert.AnError
@@ -266,9 +266,9 @@ func TestSpanBuffer_OnFlushFailureReaddsEntries(t *testing.T) {
 
 func TestSpanBuffer_PeriodicFlush(t *testing.T) {
 	db := &mockDB{}
-	var flushedEntries []bufferEntry
+	var flushedEntries []BufferEntry
 	var mu sync.Mutex
-	onFlush := func(entries []bufferEntry) error {
+	onFlush := func(entries []BufferEntry) error {
 		mu.Lock()
 		flushedEntries = append(flushedEntries, entries...)
 		mu.Unlock()

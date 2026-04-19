@@ -25,25 +25,25 @@ type Span interface {
 	GetCreatedAt() time.Time
 }
 
-type bufferEntry struct {
-	span      Span
-	processID uuid.UUID
+type BufferEntry struct {
+	Span      Span
+	ProcessID uuid.UUID
 }
 
 type SpanBuffer struct {
 	mu            sync.Mutex
-	spans         []bufferEntry
+	spans         []BufferEntry
 	flushInterval time.Duration
 	maxSize       int
-	onFlush       func([]bufferEntry) error
+	onFlush       func([]BufferEntry) error
 	stopCh        chan struct{}
 	wg            sync.WaitGroup
 	db            models.IDatabase
 }
 
-func NewSpanBuffer(db models.IDatabase, flushInterval time.Duration, maxSize int, onFlush func([]bufferEntry) error) *SpanBuffer {
+func NewSpanBuffer(db models.IDatabase, flushInterval time.Duration, maxSize int, onFlush func([]BufferEntry) error) *SpanBuffer {
 	return &SpanBuffer{
-		spans:         make([]bufferEntry, 0, maxSize),
+		spans:         make([]BufferEntry, 0, maxSize),
 		flushInterval: flushInterval,
 		maxSize:       maxSize,
 		onFlush:       onFlush,
@@ -79,9 +79,9 @@ func (b *SpanBuffer) Add(span Span, processID uuid.UUID) {
 		b.mu.Lock()
 	}
 
-	b.spans = append(b.spans, bufferEntry{
-		span:      span,
-		processID: processID,
+	b.spans = append(b.spans, BufferEntry{
+		Span:      span,
+		ProcessID: processID,
 	})
 	b.mu.Unlock()
 
@@ -103,7 +103,7 @@ func (b *SpanBuffer) Flush() error {
 	}
 
 	batch := b.spans
-	b.spans = make([]bufferEntry, 0, b.maxSize)
+	b.spans = make([]BufferEntry, 0, b.maxSize)
 	b.mu.Unlock()
 
 	err := b.onFlush(batch)

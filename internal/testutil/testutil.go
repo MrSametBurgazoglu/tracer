@@ -49,7 +49,7 @@ func NewTestService(t *testing.T) service.Service {
 	t.Helper()
 	store := NewTestStore(t)
 	c := NewTestCache(t)
-	return service.InitService(store, c)
+	return service.InitService(store, c, 0, 0)
 }
 
 func TruncateTables(t *testing.T, db models.IDatabase) {

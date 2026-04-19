@@ -2,9 +2,12 @@ package service
 
 import (
 	"context"
+	"time"
 
 	"github.com/MrSametBurgazoglu/tracer/gen/tracerv1"
+	"github.com/MrSametBurgazoglu/tracer/internal/buffer"
 	"github.com/MrSametBurgazoglu/tracer/internal/models"
+	dbmodels "github.com/MrSametBurgazoglu/tracer/models"
 	postgresStore "github.com/MrSametBurgazoglu/tracer/internal/store/postgres/store"
 	"github.com/MrSametBurgazoglu/tracer/pkg/cache"
 	"github.com/MrSametBurgazoglu/tracer/pkg/common"
@@ -22,13 +25,29 @@ type Service interface {
 }
 
 type service struct {
-	store postgresStore.Store
-	cache *cache.Cache
+	store  postgresStore.Store
+	cache  *cache.Cache
+	buffer *buffer.SpanBuffer
 }
 
-func InitService(store postgresStore.Store, c *cache.Cache) Service {
-	return &service{
+func InitService(store postgresStore.Store, c *cache.Cache, flushInterval time.Duration, maxBufferSize int) Service {
+	s := &service{
 		store: store,
 		cache: c,
 	}
+	if flushInterval == 0 {
+		flushInterval = 500 * time.Millisecond
+	}
+	if maxBufferSize == 0 {
+		maxBufferSize = 100
+	}
+	db := store.GetClient().(dbmodels.IDatabase)
+	s.buffer = buffer.NewSpanBuffer(
+		db,
+		flushInterval,
+		maxBufferSize,
+		s.bulkCreateSpans,
+	)
+	s.buffer.Start()
+	return s
 }

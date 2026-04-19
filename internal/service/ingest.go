@@ -3,15 +3,18 @@ package service
 import (
 	"context"
 	"errors"
-	"log"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/MrSametBurgazoglu/enterprise/client"
 	"github.com/MrSametBurgazoglu/tracer/gen/tracerv1"
+	"github.com/MrSametBurgazoglu/tracer/internal/buffer"
 	"github.com/MrSametBurgazoglu/tracer/models"
 	"github.com/MrSametBurgazoglu/tracer/pkg/convert"
 	"github.com/MrSametBurgazoglu/tracer/pkg/strutil"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 func (s *service) ReportSpans(ctx context.Context, protoSpans []*tracerv1.Span, process *tracerv1.Process) (int32, error) {
@@ -79,10 +82,8 @@ func (s *service) ReportSpans(ctx context.Context, protoSpans []*tracerv1.Span, 
 
 		span.SetProcessID(processID)
 
-		if err := span.Create(); err != nil {
-			log.Printf("Failed to create span: %v", err)
-			continue
-		}
+		span.SetDefaults()
+		s.buffer.Add(span, processID)
 		accepted++
 
 		s.updateSpanCache(protoSpan)
@@ -216,4 +217,79 @@ func processTypeToString(t tracerv1.ProcessType) string {
 	default:
 		return "internal"
 	}
+}
+
+type spanWithChangedFields interface {
+	GetChangedFields() map[string]any
+}
+
+func (s *service) bulkCreateSpans(entries []buffer.BufferEntry) error {
+	if len(entries) == 0 {
+		return nil
+	}
+
+	ctx := context.Background()
+	db := s.store.GetClient().(models.IDatabase)
+
+	if len(entries) == 1 {
+		entry := entries[0]
+		sf, ok := entry.Span.(spanWithChangedFields)
+		if !ok {
+			return fmt.Errorf("span does not implement GetChangedFields")
+		}
+		fields := sf.GetChangedFields()
+		args := pgx.NamedArgs{}
+		for k, v := range fields {
+			args[k] = v
+		}
+
+		columns := make([]string, 0, len(fields))
+		placeholders := make([]string, 0, len(fields))
+		for col := range fields {
+			columns = append(columns, col)
+			placeholders = append(placeholders, "@"+col)
+		}
+
+		sql := fmt.Sprintf("INSERT INTO span (%s) VALUES (%s)",
+			strings.Join(columns, ", "), strings.Join(placeholders, ", "))
+		_, err := db.Exec(ctx, sql, args)
+		return err
+	}
+
+	firstEntry := entries[0]
+	sf, ok := firstEntry.Span.(spanWithChangedFields)
+	if !ok {
+		return fmt.Errorf("span does not implement GetChangedFields")
+	}
+	firstFields := sf.GetChangedFields()
+
+	columns := make([]string, 0, len(firstFields))
+	for col := range firstFields {
+		columns = append(columns, col)
+	}
+
+	args := pgx.NamedArgs{}
+	valueGroups := make([]string, 0, len(entries))
+
+	for i, entry := range entries {
+		sf, ok := entry.Span.(spanWithChangedFields)
+		if !ok {
+			return fmt.Errorf("span at index %d does not implement GetChangedFields", i)
+		}
+		fields := sf.GetChangedFields()
+
+		placeholders := make([]string, 0, len(columns))
+		for _, col := range columns {
+			paramName := fmt.Sprintf("%s_%d", col, i)
+			args[paramName] = fields[col]
+			placeholders = append(placeholders, "@"+paramName)
+		}
+		valueGroups = append(valueGroups, fmt.Sprintf("(%s)", strings.Join(placeholders, ", ")))
+	}
+
+	sql := fmt.Sprintf("INSERT INTO span (%s) VALUES %s",
+		strings.Join(columns, ", "), strings.Join(valueGroups, ", "))
+
+	_, err := db.Exec(ctx, sql, args)
+	return err
 }
