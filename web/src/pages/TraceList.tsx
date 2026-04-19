@@ -71,6 +71,9 @@ export default function TraceList() {
         const res = await fetchTraces({
           service_name: selectedService || undefined,
           type: selectedType || undefined,
+          operation_name: search || undefined,
+          sort_by: "duration",
+          sort_order: sortDesc ? "desc" : "asc",
           page_token: token || undefined,
           page_size: 50,
         });
@@ -88,26 +91,12 @@ export default function TraceList() {
         setLoading(false);
       }
     },
-    [selectedService, selectedType]
+    [selectedService, selectedType, search, sortDesc]
   );
 
   useEffect(() => {
     loadTraces();
   }, [loadTraces]);
-
-  const filtered = search
-    ? traces.filter((t) => {
-        const root = getRootSpan(t);
-        const name = getProcessDisplayName(root?.process).toLowerCase();
-        return name.includes(search.toLowerCase());
-      })
-    : traces;
-
-  const sorted = [...filtered].sort((a, b) => {
-    const da = getTraceDuration(a);
-    const db = getTraceDuration(b);
-    return sortDesc ? db - da : da - db;
-  });
 
   return (
     <div className="flex h-full flex-col">
@@ -233,7 +222,7 @@ export default function TraceList() {
           </thead>
           <AnimatePresence>
             <tbody>
-              {sorted.map((trace, i) => {
+              {traces.map((trace, i) => {
                 const root = getRootSpan(trace);
                 const duration = getTraceDuration(trace);
                 const traceType = getTraceType(trace);

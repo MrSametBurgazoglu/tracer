@@ -22,7 +22,17 @@ func (s *service) ListTraces(ctx context.Context, req *models.ListTracesRequest)
 
 	offset := decodePageToken(req.PageToken)
 
-	traceIDs, err := s.store.ListTraceIDs(ctx, req.ServiceName, req.OperationName, req.Type, req.StartTime, req.EndTime, pageSize, offset)
+	sortBy := req.SortBy
+	if sortBy == "" {
+		sortBy = "start_time"
+	}
+
+	sortOrder := req.SortOrder
+	if sortOrder == "" {
+		sortOrder = "desc"
+	}
+
+	traceIDs, err := s.store.ListTraceIDs(ctx, req.ServiceName, req.OperationName, req.Type, req.StartTime, req.EndTime, sortBy, sortOrder, pageSize, offset)
 	if err != nil {
 		return nil, common.NewInternalError("failed to list traces")
 	}

@@ -23,12 +23,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export async function fetchTraces(params?: {
   service_name?: string;
   type?: string;
+  operation_name?: string;
   page_size?: number;
   page_token?: string;
 }): Promise<ApiResponse<TracesResponse>> {
   const qs = new URLSearchParams();
   if (params?.service_name) qs.set("service_name", params.service_name);
   if (params?.type) qs.set("type", params.type);
+  if (params?.operation_name) qs.set("operation_name", params.operation_name);
   if (params?.page_size) qs.set("page_size", String(params.page_size));
   if (params?.page_token) qs.set("page_token", params.page_token);
   const query = qs.toString();
@@ -62,6 +64,8 @@ export async function fetchSpans(params?: {
   service_name?: string;
   type?: string;
   operation?: string;
+  sort_by?: string;
+  sort_order?: string;
   page_size?: number;
   page_token?: string;
 }): Promise<ApiResponse<SpansResponse>> {
@@ -69,6 +73,8 @@ export async function fetchSpans(params?: {
   if (params?.service_name) qs.set("service_name", params.service_name);
   if (params?.type) qs.set("type", params.type);
   if (params?.operation) qs.set("operation", params.operation);
+  if (params?.sort_by) qs.set("sort_by", params.sort_by);
+  if (params?.sort_order) qs.set("sort_order", params.sort_order);
   if (params?.page_size) qs.set("page_size", String(params.page_size));
   if (params?.page_token) qs.set("page_token", params.page_token);
   const query = qs.toString();

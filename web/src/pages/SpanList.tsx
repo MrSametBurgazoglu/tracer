@@ -53,6 +53,9 @@ export default function SpanList() {
         const res = await fetchSpans({
           service_name: selectedService || undefined,
           type: selectedType || undefined,
+          operation: search || undefined,
+          sort_by: "duration",
+          sort_order: sortDesc ? "desc" : "asc",
           page_token: token || undefined,
           page_size: 50,
         });
@@ -72,26 +75,15 @@ export default function SpanList() {
         setLoading(false);
       }
     },
-    [selectedService, selectedType]
+    [selectedService, selectedType, search, sortDesc]
   );
 
   useEffect(() => {
     loadSpans();
   }, [loadSpans]);
 
-  const filtered = search
-    ? spans.filter((s) =>
-        s.name.toLowerCase().includes(search.toLowerCase()) ||
-        s.operation.toLowerCase().includes(search.toLowerCase())
-      )
-    : spans;
-
-  const sorted = [...filtered].sort((a, b) =>
-    sortDesc ? b.duration_ns - a.duration_ns : a.duration_ns - b.duration_ns
-  );
-
-  const traceStart = sorted.length > 0
-    ? Math.min(...sorted.map((s) => new Date(s.start_time).getTime()))
+  const traceStart = spans.length > 0
+    ? Math.min(...spans.map((s) => new Date(s.start_time).getTime()))
     : 0;
 
   return (
@@ -231,7 +223,7 @@ export default function SpanList() {
           </thead>
           <AnimatePresence>
             <tbody>
-              {sorted.map((span, i) => (
+              {spans.map((span, i) => (
                 <motion.tr
                   key={`${span.trace_id}-${span.span_id}`}
                   initial={{ opacity: 0, y: 8 }}

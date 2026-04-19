@@ -20,6 +20,8 @@ type ListSpansRequest struct {
 	ServiceName string `query:"service_name"`
 	Type        string `query:"type"`
 	Operation   string `query:"operation"`
+	SortBy      string `query:"sort_by"`
+	SortOrder   string `query:"sort_order"`
 	PageSize    int    `query:"page_size"`
 	PageToken   string `query:"page_token"`
 }

@@ -7,6 +7,8 @@ type ListTracesRequest struct {
 	Type          string `query:"type"`
 	StartTime     string `query:"start_time"`
 	EndTime       string `query:"end_time"`
+	SortBy        string `query:"sort_by"`
+	SortOrder     string `query:"sort_order"`
 	PageSize      int    `query:"page_size"`
 	PageToken     string `query:"page_token"`
 }

@@ -44,9 +44,9 @@ type Store interface {
 	Exit()
 
 	GetSpansByTraceID(ctx context.Context, traceID string) ([]SpanModel, error)
-	ListTraceIDs(ctx context.Context, serviceName, operationName, spanType string, startTime, endTime string, pageSize, offset int) ([]string, error)
+	ListTraceIDs(ctx context.Context, serviceName, operationName, spanType string, startTime, endTime string, sortBy, sortOrder string, pageSize, offset int) ([]string, error)
 	GetSpanBySpanID(ctx context.Context, spanID string) (SpanModel, error)
-	ListSpans(ctx context.Context, serviceName, spanType, operation string, pageSize, offset int) ([]SpanModel, error)
+	ListSpans(ctx context.Context, serviceName, spanType, operation, sortBy, sortOrder string, pageSize, offset int) ([]SpanModel, error)
 	GetProcessByID(ctx context.Context, processID uuid.UUID) (ProcessModel, error)
 	GetProcessByServiceName(ctx context.Context, serviceName string) (ProcessModel, error)
 	ListProcesses(ctx context.Context, pageSize, offset int) ([]ProcessModel, error)
@@ -94,7 +94,7 @@ func (s *store) GetSpansByTraceID(ctx context.Context, traceID string) ([]SpanMo
 	return result, nil
 }
 
-func (s *store) ListTraceIDs(ctx context.Context, serviceName, operationName, spanType string, startTime, endTime string, pageSize, offset int) ([]string, error) {
+func (s *store) ListTraceIDs(ctx context.Context, serviceName, operationName, spanType string, startTime, endTime string, sortBy, sortOrder string, pageSize, offset int) ([]string, error) {
 	spanList := models.NewspanList(ctx, s.client)
 
 	hasFilter := false
@@ -123,12 +123,36 @@ func (s *store) ListTraceIDs(ctx context.Context, serviceName, operationName, sp
 		spanList.Where(spanList.IsSpanTypeEqual(models.SpanType(spanType)))
 	}
 
+	if startTime != "" {
+		hasFilter = true
+		if t, err := time.Parse(time.RFC3339, startTime); err == nil {
+			spanList.Where(spanList.StartTimeGreaterThan(t))
+		}
+	}
+
+	if endTime != "" {
+		hasFilter = true
+		if t, err := time.Parse(time.RFC3339, endTime); err == nil {
+			spanList.Where(spanList.StartTimeLowerThan(t))
+		}
+	}
+
 	if !hasFilter {
 		spanList.Where(spanList.IsTraceIDNotEqual(""))
 	}
 
 	spanList.Paging(offset, pageSize)
-	spanList.OrderDesc("start_time")
+
+	orderField := "start_time"
+	if sortBy == "duration" {
+		orderField = "duration_ns"
+	}
+
+	if sortOrder == "asc" {
+		spanList.Order(orderField + " ASC")
+	} else {
+		spanList.OrderDesc(orderField)
+	}
 
 	if err := spanList.List(); err != nil {
 		if errors.Is(err, client.NotFoundError) {
@@ -204,7 +228,7 @@ func (s *store) ListProcesses(ctx context.Context, pageSize, offset int) ([]Proc
 	return result, nil
 }
 
-func (s *store) ListSpans(ctx context.Context, serviceName, spanType, operation string, pageSize, offset int) ([]SpanModel, error) {
+func (s *store) ListSpans(ctx context.Context, serviceName, spanType, operation, sortBy, sortOrder string, pageSize, offset int) ([]SpanModel, error) {
 	spanList := models.NewspanList(ctx, s.client)
 
 	hasFilter := false
@@ -238,7 +262,17 @@ func (s *store) ListSpans(ctx context.Context, serviceName, spanType, operation 
 	}
 
 	spanList.Paging(offset, pageSize)
-	spanList.OrderDesc("start_time")
+
+	orderField := "start_time"
+	if sortBy == "duration" {
+		orderField = "duration_ns"
+	}
+
+	if sortOrder == "asc" {
+		spanList.Order(orderField + " ASC")
+	} else {
+		spanList.OrderDesc(orderField)
+	}
 
 	if err := spanList.List(); err != nil {
 		if errors.Is(err, client.NotFoundError) {

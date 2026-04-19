@@ -43,7 +43,17 @@ func (s *service) ListSpans(ctx context.Context, req *models.ListSpansRequest) (
 
 	offset := decodePageToken(req.PageToken)
 
-	spanModels, err := s.store.ListSpans(ctx, req.ServiceName, req.Type, req.Operation, pageSize, offset)
+	sortBy := req.SortBy
+	if sortBy == "" {
+		sortBy = "start_time"
+	}
+
+	sortOrder := req.SortOrder
+	if sortOrder == "" {
+		sortOrder = "desc"
+	}
+
+	spanModels, err := s.store.ListSpans(ctx, req.ServiceName, req.Type, req.Operation, sortBy, sortOrder, pageSize, offset)
 	if err != nil {
 		return nil, common.NewInternalError("failed to list spans")
 	}
