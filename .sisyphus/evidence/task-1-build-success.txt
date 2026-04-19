@@ -1,0 +1,5 @@
+=== Build Verification: go build ./... ===
+EXIT CODE: 0
+
+=== Build Verification: go build ./client/... ===
+EXIT CODE: 0

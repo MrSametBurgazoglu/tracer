@@ -1,0 +1,25 @@
+=== Name field in proto-generated code (gen/tracerv1/common.pb.go) ===
+198:	Name          string                 `protobuf:"bytes,11,opt,name=name,proto3" json:"name,omitempty"`
+318:	Name          string                 `protobuf:"bytes,7,opt,name=name,proto3" json:"name,omitempty"`
+
+=== GetName method in proto-generated code ===
+303:func (x *Span) GetName() string {
+395:func (x *Process) GetName() string {
+
+=== Name methods in ORM span model (models/span.go) ===
+220:func (t *span) SetName(v *string){
+222:    t.SetNameField()
+272:func (t *span) SetNameValue(v string){
+273:   t.SetName(&v)
+274:   t.SetNameField()
+685:func (t *span) GetName() *string{
+765:func (t *span) SetNameField(){
+
+=== Name methods in ORM process model (models/process.go) ===
+190:func (t *process) SetName(v *string){
+192:    t.SetNameField()
+224:func (t *process) SetNameValue(v string){
+225:   t.SetName(&v)
+226:   t.SetNameField()
+497:func (t *process) GetName() *string{
+545:func (t *process) SetNameField(){
