@@ -8,12 +8,9 @@ import { motion, AnimatePresence } from "motion/react";
 import { useTraces } from "../hooks/useTraces";
 import { useProcesses } from "../hooks/useProcesses";
 
-const SPAN_TYPES = [
+const TRACE_TYPES = [
+  "endpoint",
   "internal",
-  "database",
-  "internal-service",
-  "middleware",
-  "external-service",
 ];
 
 function getRootSpan(trace: Trace): Span | undefined {
@@ -34,8 +31,8 @@ function getTraceDuration(trace: Trace): number {
 }
 
 function getTraceType(trace: Trace): string {
-  const root = getRootSpan(trace);
-  return root?.type ?? "internal";
+  const span = trace.spans[0];
+  return span?.process?.type ?? "internal";
 }
 
 export default function TraceList() {
@@ -48,7 +45,7 @@ export default function TraceList() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
 
-  const { services } = useProcesses(1000);
+  const { services } = useProcesses(100);
 
   const filters = useMemo(() => ({
     service_name: selectedService || undefined,
@@ -105,7 +102,7 @@ export default function TraceList() {
             className="h-8 rounded-md border border-border bg-surface px-3 text-sm text-text-primary transition-colors focus:border-border-focus focus:outline-none"
           >
             <option value="">All types</option>
-            {SPAN_TYPES.map((t) => (
+            {TRACE_TYPES.map((t) => (
               <option key={t} value={t}>
                 {t}
               </option>

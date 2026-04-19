@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -39,7 +40,8 @@ func TestListTracesHandler(t *testing.T) {
 		t.Fatalf("failed to create span: %v", err)
 	}
 
-	server := testutil.NewTestServer(t, svc, db)
+	healthy := func(context.Context) error { return nil }
+	server := testutil.NewTestServer(t, svc, healthy)
 	defer server.Close()
 
 	resp, err := http.Get(server.URL + "/api/traces")
@@ -146,7 +148,8 @@ func TestGetTraceHandler(t *testing.T) {
 		t.Fatalf("failed to create span2: %v", err)
 	}
 
-	server := testutil.NewTestServer(t, svc, db)
+	healthy := func(context.Context) error { return nil }
+	server := testutil.NewTestServer(t, svc, healthy)
 	defer server.Close()
 
 	resp, err := http.Get(server.URL + "/api/traces/" + traceID)

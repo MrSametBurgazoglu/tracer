@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/MrSametBurgazoglu/enterprise/migrate"
 	"github.com/MrSametBurgazoglu/tracer/db_models"
 	"github.com/MrSametBurgazoglu/tracer/gen/tracerv1"
@@ -62,7 +63,11 @@ func main() {
 	}
 	svc := service.InitService(store, c, flushInterval, maxSize)
 
-	mux := handler.SetHandlers(svc, db)
+	healthCheck := func(ctx context.Context) error {
+		_, err := db.Exec(ctx, "SELECT 1", pgx.NamedArgs{})
+		return err
+	}
+	mux := handler.SetHandlers(svc, healthCheck)
 
 	var h http.Handler = mux
 	h = middleware.CORS([]string{"*"})(h)

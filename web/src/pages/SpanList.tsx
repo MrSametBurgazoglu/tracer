@@ -26,7 +26,7 @@ export default function SpanList() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
 
-  const { services } = useProcesses(1000);
+  const { services } = useProcesses(100);
 
   const filters = useMemo(() => ({
     service_name: selectedService || undefined,

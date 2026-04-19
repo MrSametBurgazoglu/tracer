@@ -19,10 +19,6 @@ func NewTestDB(t *testing.T) models.IDatabase {
 	if err != nil {
 		t.Skip("PostgreSQL not available, skipping integration test:", err)
 	}
-	if err := db.Ping(context.Background()); err != nil {
-		db.Exit()
-		t.Skip("PostgreSQL not available, skipping integration test:", err)
-	}
 	t.Cleanup(func() { db.Exit() })
 	return db
 }

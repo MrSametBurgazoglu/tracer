@@ -18,9 +18,6 @@ func getTestStore(t *testing.T) postgresStore.Store {
 	if err != nil {
 		t.Skip("PostgreSQL not available, skipping integration test:", err)
 	}
-	if err := db.Ping(context.Background()); err != nil {
-		t.Skip("PostgreSQL not available, skipping integration test:", err)
-	}
 	db.Exit()
 
 	store, err := postgresStore.NewStore(testDBURL)
@@ -34,9 +31,6 @@ func getTestStore(t *testing.T) postgresStore.Store {
 func getTestDB(t *testing.T) models.IDatabase {
 	db, err := models.NewDB(&models.Options{Url: testDBURL})
 	if err != nil {
-		t.Skip("PostgreSQL not available, skipping integration test:", err)
-	}
-	if err := db.Ping(context.Background()); err != nil {
 		t.Skip("PostgreSQL not available, skipping integration test:", err)
 	}
 	t.Cleanup(func() { db.Exit() })

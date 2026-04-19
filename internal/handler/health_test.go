@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -11,9 +12,13 @@ import (
 
 func TestHealthHandler(t *testing.T) {
 	svc := testutil.NewTestService(t)
-	db := testutil.NewTestDB(t)
+	testutil.NewTestDB(t)
 
-	server := testutil.NewTestServer(t, svc, db)
+	healthCheck := func(ctx context.Context) error {
+		return nil
+	}
+
+	server := testutil.NewTestServer(t, svc, healthCheck)
 	defer server.Close()
 
 	resp, err := http.Get(server.URL + "/health")

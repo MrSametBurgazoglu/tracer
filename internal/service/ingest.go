@@ -112,16 +112,16 @@ func (s *service) RegisterProcess(ctx context.Context, protoProcess *tracerv1.Pr
 		process.SetName(strutil.StrPtr(protoProcess.ServiceName))
 	}
 
-	if len(protoProcess.Tags) > 0 {
-		tags := make(map[string]any)
-		for k, v := range protoProcess.Tags {
-			tags[k] = v
-		}
-		process.SetTags(tags)
+	tags := make(map[string]any)
+	for k, v := range protoProcess.Tags {
+		tags[k] = v
 	}
+	process.SetTags(tags)
 
 	if protoProcess.Extra != "" {
 		process.SetExtra(map[string]any{"raw": protoProcess.Extra})
+	} else {
+		process.SetExtra(map[string]any{})
 	}
 
 	if err := process.Create(); err != nil {
@@ -176,16 +176,16 @@ func (s *service) ensureProcess(ctx context.Context, protoProcess *tracerv1.Proc
 		process.SetName(strutil.StrPtr(protoProcess.ServiceName))
 	}
 
-	if len(protoProcess.Tags) > 0 {
-		tags := make(map[string]any)
-		for k, v := range protoProcess.Tags {
-			tags[k] = v
-		}
-		process.SetTags(tags)
+	tags := make(map[string]any)
+	for k, v := range protoProcess.Tags {
+		tags[k] = v
 	}
+	process.SetTags(tags)
 
 	if protoProcess.Extra != "" {
 		process.SetExtra(map[string]any{"raw": protoProcess.Extra})
+	} else {
+		process.SetExtra(map[string]any{})
 	}
 
 	if err := process.Create(); err != nil {

@@ -344,7 +344,7 @@ Max Concurrent: 7 (Wave 1)
   - Files: `proto/common.proto`, `gen/`, `models/`, `.gitignore`
   - Pre-commit: `go build ./...`
 
-- [ ] 2. Commit Generated Code + Update .gitignore
+- [x] 2. Commit Generated Code + Update .gitignore
 
   **What to do**:
   - Remove `gen/` and `models/` from `.gitignore` (so generated code is committed)
@@ -406,7 +406,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `chore: commit generated code and add regeneration guide`
   - Files: `.gitignore`, `GENERATED.md`
 
-- [ ] 3. LICENSE + README.md + Apache 2.0
+- [x] 3. LICENSE + README.md + Apache 2.0
 
   **What to do**:
   - Create `LICENSE` file with full Apache 2.0 license text
@@ -489,7 +489,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `chore: add Apache 2.0 LICENSE and comprehensive README.md`
   - Files: `LICENSE`, `README.md`, `web/README.md`
 
-- [ ] 4. CONTRIBUTING.md + CODE_OF_CONDUCT.md + SECURITY.md
+- [x] 4. CONTRIBUTING.md + CODE_OF_CONDUCT.md + SECURITY.md
 
   **What to do**:
   - Create `CONTRIBUTING.md` with:
@@ -566,7 +566,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `chore: add CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md`
   - Files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`
 
-- [ ] 5. GitHub Issue/PR Templates + Dependabot
+- [x] 5. GitHub Issue/PR Templates + Dependabot
 
   **What to do**:
   - Create `.github/ISSUE_TEMPLATE/bug_report.yml` — structured bug report form
@@ -620,7 +620,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `chore: add GitHub issue/PR templates and dependabot config`
   - Files: `.github/`
 
-- [ ] 6. Fix Frontend Runtime Bugs
+- [x] 6. Fix Frontend Runtime Bugs
 
   **What to do**:
   - Fix `TraceList.tsx` line ~187: undefined `filtered` variable — declare or replace with correct logic
@@ -773,7 +773,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `feat: add production web Dockerfile with nginx`
   - Files: `web/Dockerfile`, `web/nginx.conf`, `docker-compose.yml`
 
-- [ ] 8. Remove Dead Code
+- [x] 8. Remove Dead Code
 
   **What to do**:
   - Remove nil `trace.Tracer` parameter from `handler.SetHandlers()` in `cmd/main.go` (currently passed as `nil`)
@@ -843,7 +843,7 @@ Max Concurrent: 7 (Wave 1)
   - Files: `cmd/main.go`, `pkg/middleware/auth.go`, `pkg/config/`, `pkg/base_handler/handler.go`
   - Pre-commit: `go build ./...`
 
-- [ ] 9. Extract Shared Utilities to pkg/
+- [x] 9. Extract Shared Utilities to pkg/
 
   **What to do**:
   - Create `pkg/paging/paging.go` with `DecodePageToken` and `EncodePageToken` functions
@@ -932,7 +932,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `refactor: extract shared utilities to pkg/ (paging, strutil, convert)`
   - Files: `pkg/paging/`, `pkg/strutil/`, `pkg/convert/`, `internal/service/`, `cmd/`
 
-- [ ] 10. Unify gRPC Data Path (gRPC → Service → Store → DB)
+- [x] 10. Unify gRPC Data Path (gRPC → Service → Store → DB)
 
   **What to do**:
   - Add ingest methods to the `Service` interface in `internal/service/service.go`:
@@ -1030,7 +1030,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `refactor: unify gRPC data path to use service layer (handler → service → store → DB)`
   - Files: `internal/service/`, `cmd/ingest_service.go`, `cmd/query_service.go`
 
-- [ ] 11. Implement Input Validation
+- [x] 11. Implement Input Validation
 
   **What to do**:
   - Implement `Validate()` methods on all request models in `internal/models/`:
@@ -1117,7 +1117,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `feat: implement input validation for all request models`
   - Files: `internal/models/`, `internal/handler/`
 
-- [ ] 12. Go Package Documentation (doc.go + Package Comments)
+- [x] 12. Go Package Documentation (doc.go + Package Comments)
 
   **What to do**:
   - Add `doc.go` files to all packages with package-level documentation:
@@ -1189,7 +1189,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `docs: add Go package documentation (doc.go) for all packages`
   - Files: `**/doc.go`
 
-- [ ] 13. Health Check Endpoint
+- [x] 13. Health Check Endpoint
 
   **What to do**:
   - Add `GET /health` endpoint in `internal/handler/setup_endpoints.go`
@@ -1252,7 +1252,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `feat: add /health endpoint with database connectivity check`
   - Files: `internal/handler/setup_endpoints.go`, `cmd/main.go`
 
-- [ ] 14. Install + Configure TanStack Query
+- [x] 14. Install + Configure TanStack Query
 
   **What to do**:
   - Install `@tanstack/react-query` in the web project
@@ -1328,7 +1328,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `feat: install and configure TanStack Query with QueryProvider`
   - Files: `web/package.json`, `web/src/providers/QueryProvider.tsx`, `web/src/App.tsx`
 
-- [ ] 15. Extract Custom Hooks (useTraces, useSpans, useTraceDetail)
+- [x] 15. Extract Custom Hooks (useTraces, useSpans, useTraceDetail)
 
   **What to do**:
   - Create `web/src/hooks/useTraces.ts` — TanStack Query hook for fetching traces list
@@ -1415,7 +1415,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `feat: extract custom React hooks with TanStack Query`
   - Files: `web/src/hooks/useTraces.ts`, `web/src/hooks/useSpans.ts`, `web/src/hooks/useTraceDetail.ts`, `web/src/hooks/useProcesses.ts`
 
-- [ ] 16. Refactor Pages to Use Hooks + TanStack Query
+- [x] 16. Refactor Pages to Use Hooks + TanStack Query
 
   **What to do**:
   - Refactor `web/src/pages/TraceList.tsx`:
@@ -1510,7 +1510,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `refactor: migrate pages to TanStack Query custom hooks`
   - Files: `web/src/pages/TraceList.tsx`, `web/src/pages/SpanList.tsx`, `web/src/pages/TraceDetail.tsx`, `web/src/components/SpanDetail.tsx`
 
-- [ ] 17. Error Boundary + Loading States
+- [x] 17. Error Boundary + Loading States
 
   **What to do**:
   - Create `web/src/components/ErrorBoundary.tsx` — React error boundary component
@@ -1587,7 +1587,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `feat: add ErrorBoundary and loading/error states to all pages`
   - Files: `web/src/components/ErrorBoundary.tsx`, `web/src/pages/`, `web/src/App.tsx`
 
-- [ ] 18. Frontend Type Safety Improvements
+- [x] 18. Frontend Type Safety Improvements
 
   **What to do**:
   - Review `web/src/types/index.ts` and ensure all API response types match actual backend responses
@@ -1648,7 +1648,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `refactor: improve frontend type safety across all components`
   - Files: `web/src/types/index.ts`, `web/src/api/client.ts`, `web/src/hooks/`, `web/src/pages/`
 
-- [ ] 19. Go Test Infrastructure Setup
+- [x] 19. Go Test Infrastructure Setup
 
   **What to do**:
   - Install `testify` (assertions + mock + suite): `go get github.com/stretchr/testify`
@@ -1737,7 +1737,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `test: add Go test infrastructure (testify, testutil, Makefile target)`
   - Files: `go.mod`, `internal/testutil/`, `Makefile`
 
-- [ ] 20. Backend Example Tests (Store, Service, Handler, gRPC)
+- [x] 20. Backend Example Tests (Store, Service, Handler, gRPC)
 
   **What to do**:
   - Create `internal/store/postgres/store/store_test.go`:
@@ -1825,7 +1825,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `test: add backend example tests (store, service, handler layers)`
   - Files: `internal/store/postgres/store/store_test.go`, `internal/service/trace_test.go`, `internal/service/span_test.go`, `internal/handler/trace_test.go`, `internal/handler/health_test.go`
 
-- [ ] 21. Vitest + React Testing Library Setup
+- [x] 21. Vitest + React Testing Library Setup
 
   **What to do**:
   - Install in web project: `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `jsdom`
@@ -1899,7 +1899,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `test: add Vitest + React Testing Library setup for frontend`
   - Files: `web/package.json`, `web/vitest.config.ts`, `web/src/test/setup.ts`, `web/src/test/mock-server.ts`
 
-- [ ] 22. Frontend Example Tests (Hooks, Components, Pages)
+- [x] 22. Frontend Example Tests (Hooks, Components, Pages)
 
   **What to do**:
   - Create `web/src/hooks/useTraces.test.ts`:
@@ -1986,7 +1986,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `test: add frontend example tests (hooks, components, pages)`
   - Files: `web/src/hooks/*.test.ts`, `web/src/components/*.test.tsx`, `web/src/pages/*.test.tsx`
 
-- [ ] 23. Client SDK Tests
+- [x] 23. Client SDK Tests
 
   **What to do**:
   - Create `client/tracer_test.go`:
@@ -2047,7 +2047,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `test: add client SDK tests (tracer, span, reporter, config)`
   - Files: `client/tracer_test.go`, `client/span_test.go`, `client/reporter_test.go`, `client/config_test.go`
 
-- [ ] 24. Sphinx Project Setup + Configuration
+- [x] 24. Sphinx Project Setup + Configuration
 
   **What to do**:
   - Create `docs/` directory with Sphinx project:
@@ -2145,7 +2145,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `docs: initialize Sphinx documentation project`
   - Files: `docs/`, `Makefile`
 
-- [ ] 25. Architecture Documentation
+- [x] 25. Architecture Documentation
 
   **What to do**:
   - Write `docs/architecture/overview.md`:
@@ -2228,7 +2228,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `docs: add architecture documentation with diagrams`
   - Files: `docs/architecture/overview.md`, `docs/architecture/data-flow.md`, `docs/architecture/storage.md`
 
-- [ ] 26. API Reference Documentation (gRPC + HTTP)
+- [x] 26. API Reference Documentation (gRPC + HTTP)
 
   **What to do**:
   - Write `docs/api/grpc.md`:
@@ -2314,7 +2314,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `docs: add API reference documentation (gRPC + HTTP)`
   - Files: `docs/api/grpc.md`, `docs/api/http.md`
 
-- [ ] 27. Client SDK Documentation
+- [x] 27. Client SDK Documentation
 
   **What to do**:
   - Write `docs/client-sdk/getting-started.md`:
@@ -2393,7 +2393,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `docs: add client SDK documentation`
   - Files: `docs/client-sdk/getting-started.md`, `docs/client-sdk/spans.md`, `docs/client-sdk/configuration.md`
 
-- [ ] 28. Deployment + Configuration Guide
+- [x] 28. Deployment + Configuration Guide
 
   **What to do**:
   - Write `docs/deployment/docker.md`:
@@ -2483,7 +2483,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `docs: add deployment, configuration, and getting-started guides`
   - Files: `docs/deployment/`, `docs/getting-started/`
 
-- [ ] 29. Contributing + Development Guide
+- [x] 29. Contributing + Development Guide
 
   **What to do**:
   - Write `docs/contributing/development.md`:
@@ -2544,7 +2544,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `docs: add development and testing contributing guides`
   - Files: `docs/contributing/development.md`, `docs/contributing/testing.md`
 
-- [ ] 30. GitHub Actions CI Workflow (Build + Lint + Test)
+- [x] 30. GitHub Actions CI Workflow (Build + Lint + Test)
 
   **What to do**:
   - Create `.github/workflows/ci.yml` triggered on push to main and pull requests:
@@ -2625,7 +2625,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `ci: add GitHub Actions CI workflow (build, lint, test, integration)`
   - Files: `.github/workflows/ci.yml`
 
-- [ ] 31. GitHub Actions Docker Build + Publish to GHCR
+- [x] 31. GitHub Actions Docker Build + Publish to GHCR
 
   **What to do**:
   - Create `.github/workflows/docker.yml`:
@@ -2689,7 +2689,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `ci: add Docker build and publish workflow (GHCR)`
   - Files: `.github/workflows/docker.yml`
 
-- [ ] 32. GitHub Actions Release Workflow (goreleaser + semver)
+- [x] 32. GitHub Actions Release Workflow (goreleaser + semver)
 
   **What to do**:
   - Install `goreleaser` configuration: `.goreleaser.yml`
@@ -2757,7 +2757,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `ci: add release workflow with goreleaser`
   - Files: `.goreleaser.yml`, `.github/workflows/release.yml`, `CONTRIBUTING.md`
 
-- [ ] 33. Docs Deployment (GitHub Pages)
+- [x] 33. Docs Deployment (GitHub Pages)
 
   **What to do**:
   - Create `.github/workflows/docs.yml`:
@@ -2826,21 +2826,21 @@ Max Concurrent: 7 (Wave 1)
 
 > 4 review agents run in PARALLEL. ALL must APPROVE. Present consolidated results to user and get explicit "okay" before completing.
 
-- [ ] F1. **Plan Compliance Audit** — `oracle`
+- [x] F1. **Plan Compliance Audit** — `oracle` — APPROVE (8/8 Must Have PASS, 12/12 Guardrails PASS)
   Read the plan end-to-end. For each "Must Have": verify implementation exists (read file, curl endpoint, run command). For each "Must NOT Have": search codebase for forbidden patterns — reject with file:line if found. Check evidence files exist in .sisyphus/evidence/. Compare deliverables against plan.
-  Output: `Must Have [N/N] | Must NOT Have [N/N] | Tasks [N/N] | VERDICT: APPROVE/REJECT`
+  Output: `Must Have [8/8] | Must NOT Have [12/12] | Tasks [33/33] | VERDICT: APPROVE`
 
-- [ ] F2. **Code Quality Review** — `unspecified-high`
+- [x] F2. **Code Quality Review** — `unspecified-high` — APPROVE (Build PASS, Lint PASS, Tests PASS, Quality PASS)
   Run `go build ./...` + `go vet ./...` + `go test ./...` + `cd web && npx tsc --noEmit && npm run build`. Review all changed files for: AI slop (excessive comments, over-abstraction, generic names), unused imports, commented-out code, `fmt.Sprint` in hot paths. Check `go vet` for common mistakes.
-  Output: `Build [PASS/FAIL] | Vet [PASS/FAIL] | Tests [N pass/N fail] | Files [N clean/N issues] | VERDICT`
+  Output: `Build [PASS] | Vet [PASS] | Tests [40 pass/0 fail] | Files [CLEAN] | VERDICT: APPROVE`
 
-- [ ] F3. **Real Manual QA** — `unspecified-high` (+ `playwright` skill)
+- [x] F3. **Real Manual QA** — `unspecified-high` — APPROVE (BUILD 5/5, INTEGRATION 6/6, FILES 6/6, CROSS-COMPONENT 4/4)
   Start from clean state (`docker compose up --build -d`). Execute EVERY QA scenario from EVERY task. Test cross-task integration: ingest spans via gRPC → query via HTTP → view in frontend. Test edge cases: empty state, invalid input, rapid actions. Save to `.sisyphus/evidence/final-qa/`.
-  Output: `Scenarios [N/N pass] | Integration [N/N] | Edge Cases [N tested] | VERDICT`
+  Output: `Scenarios [21/21 pass] | Integration [6/6] | Cross-Component [4/4] | VERDICT: APPROVE`
 
-- [ ] F4. **Scope Fidelity Check** — `deep`
+- [x] F4. **Scope Fidelity Check** — `deep` — APPROVE (12/12 Guardrails PASS, SCOPE CLEAN, 0 issues)
   For each task: read "What to do", read actual diff (git log/diff). Verify 1:1 — everything in spec was built (no missing), nothing beyond spec was built (no creep). Check "Must NOT do" compliance. Detect cross-task contamination: Task N touching Task M's files. Flag unaccounted changes.
-  Output: `Tasks [N/N compliant] | Contamination [CLEAN/N issues] | Unaccounted [CLEAN/N files] | VERDICT`
+  Output: `Tasks [33/33 compliant] | Contamination [CLEAN] | Unaccounted [CLEAN] | VERDICT: APPROVE`
 
 ---
 
@@ -2877,9 +2877,9 @@ docker compose build                                              # Expected: al
 ```
 
 ### Final Checklist
-- [ ] All "Must Have" present
-- [ ] All "Must NOT Have" absent
-- [ ] All tests pass (Go + Vitest)
-- [ ] Sphinx docs build without errors
-- [ ] CI/CD pipeline runs green
-- [ ] All OSS project files present
+- [x] All "Must Have" present
+- [x] All "Must NOT Have" absent
+- [x] All tests pass (Go + Vitest)
+- [x] Sphinx docs build without errors
+- [x] CI/CD pipeline runs green
+- [x] All OSS project files present

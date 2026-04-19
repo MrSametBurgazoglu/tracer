@@ -19,8 +19,8 @@ func (r BaseResponse) GetStatusCode() int {
 }
 
 func validatePageSize(pageSize int) error {
-	if pageSize != 0 && (pageSize < 1 || pageSize > 100) {
-		return fmt.Errorf("page_size must be between 1 and 100, got %d", pageSize)
+	if pageSize != 0 && (pageSize < 1 || pageSize > 1000) {
+		return fmt.Errorf("page_size must be between 1 and 1000, got %d", pageSize)
 	}
 	return nil
 }

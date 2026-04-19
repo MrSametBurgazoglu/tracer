@@ -46,7 +46,7 @@ type Store interface {
 	Exit()
 
 	GetSpansByTraceID(ctx context.Context, traceID string) ([]SpanModel, error)
-	ListTraceIDs(ctx context.Context, serviceName, operationName, spanType string, startTime, endTime string, sortBy, sortOrder string, pageSize, offset int) ([]string, error)
+	ListTraceIDs(ctx context.Context, serviceName, operationName, traceType string, startTime, endTime string, sortBy, sortOrder string, pageSize, offset int) ([]string, error)
 	GetSpanBySpanID(ctx context.Context, spanID string) (SpanModel, error)
 	ListSpans(ctx context.Context, serviceName, spanType, operation, sortBy, sortOrder string, pageSize, offset int) ([]SpanModel, error)
 	GetProcessByID(ctx context.Context, processID uuid.UUID) (ProcessModel, error)
@@ -96,14 +96,14 @@ func (s *store) GetSpansByTraceID(ctx context.Context, traceID string) ([]SpanMo
 	return result, nil
 }
 
-func (s *store) ListTraceIDs(ctx context.Context, serviceName, operationName, spanType string, startTime, endTime string, sortBy, sortOrder string, pageSize, offset int) ([]string, error) {
-	query := "SELECT DISTINCT s.trace_id FROM span s"
-	joinClause := ""
+func (s *store) ListTraceIDs(ctx context.Context, serviceName, operationName, traceType string, startTime, endTime string, sortBy, sortOrder string, pageSize, offset int) ([]string, error) {
+	query := "SELECT s.trace_id FROM span s"
+	joinProcess := false
 	whereParts := []string{}
 	args := pgx.NamedArgs{}
 
 	if serviceName != "" {
-		joinClause = " JOIN process p ON s.process_id = p.id"
+		joinProcess = true
 		whereParts = append(whereParts, "p.service_name = @service_name")
 		args["service_name"] = serviceName
 	}
@@ -113,9 +113,10 @@ func (s *store) ListTraceIDs(ctx context.Context, serviceName, operationName, sp
 		args["operation"] = operationName
 	}
 
-	if spanType != "" {
-		whereParts = append(whereParts, "s.span_type = @span_type")
-		args["span_type"] = spanType
+	if traceType != "" {
+		joinProcess = true
+		whereParts = append(whereParts, "p.process_type = @process_type")
+		args["process_type"] = traceType
 	}
 
 	if startTime != "" {
@@ -136,16 +137,23 @@ func (s *store) ListTraceIDs(ctx context.Context, serviceName, operationName, sp
 		whereParts = append(whereParts, "s.trace_id != ''")
 	}
 
-	query += joinClause + " WHERE " + strings.Join(whereParts, " AND ")
-
-	orderCol := "s.start_time"
-	if sortBy == "duration" {
-		orderCol = "s.duration_ns"
+	if joinProcess {
+		query += " JOIN process p ON s.process_id = p.id"
 	}
-	if sortOrder == "asc" {
-		query += " ORDER BY " + orderCol + " ASC"
+	query += " WHERE " + strings.Join(whereParts, " AND ")
+
+	query += " GROUP BY s.trace_id"
+
+	if sortBy == "duration" {
+		query += " ORDER BY MIN(s.duration_ns)"
 	} else {
-		query += " ORDER BY " + orderCol + " DESC"
+		query += " ORDER BY MIN(s.start_time)"
+	}
+
+	if sortOrder == "asc" {
+		query += " ASC"
+	} else {
+		query += " DESC"
 	}
 
 	query += " LIMIT @limit OFFSET @offset"

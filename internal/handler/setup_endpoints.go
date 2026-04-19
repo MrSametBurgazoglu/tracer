@@ -1,17 +1,17 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 
 	"github.com/MrSametBurgazoglu/tracer/internal/service"
-	"github.com/MrSametBurgazoglu/tracer/models"
 )
 
-func SetHandlers(s service.Service, db models.IDatabase) *http.ServeMux {
+func SetHandlers(s service.Service, healthCheck func(context.Context) error) *http.ServeMux {
 	mux := http.NewServeMux()
 
-	mux.Handle("GET /health", NewHealthHandler(db))
+	mux.Handle("GET /health", NewHealthHandler(healthCheck))
 	mux.Handle("GET /api/traces", NewListTracesHandler(s))
 	mux.Handle("GET /api/traces/{traceId}", NewGetTraceHandler(s))
 	mux.Handle("GET /api/spans", NewListSpansHandler(s))
@@ -22,9 +22,9 @@ func SetHandlers(s service.Service, db models.IDatabase) *http.ServeMux {
 	return mux
 }
 
-func NewHealthHandler(db models.IDatabase) http.HandlerFunc {
+func NewHealthHandler(healthCheck func(context.Context) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if err := db.Ping(r.Context()); err != nil {
+		if err := healthCheck(r.Context()); err != nil {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusServiceUnavailable)
 			json.NewEncoder(w).Encode(map[string]string{
